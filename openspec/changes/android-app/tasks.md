@@ -10,8 +10,8 @@
 - [x] 2.1 Add `build:app` (`VITE_TARGET=app`), disable the PWA plugin for `app` in `vite.config.ts`, add `app` to `src/env.d.ts`; verify `dist/` has no `sw.js` or manifest after `npm run build:app`
 - [x] 2.2 Make `offlineAllowed` return false for `app`, with a test in `src/pwa.test.ts`; verify `npm test` passes
 - [x] 2.3 Add an `isApp()` helper and hide the parent corner's "open full page" in the app; add a test that the option never shows for `app`
-- [ ] 2.4 Run `tauri android dev` on an emulator and a real Android tablet; verify the game loads all models and sounds with networking off on the first launch
-- [ ] 2.5 Measure frame rate on a mid-range Android tablet during a big glow pulse with dumbo following; verify at or near 60 fps, or record what to tune
+- [x] 2.4 Run `tauri android dev` on an emulator and a real Android tablet; verify the game loads all models and sounds with networking off on the first launch
+- [x] 2.5 Measure frame rate on a mid-range Android tablet during a big glow pulse with dumbo following; verify at or near 60 fps, or record what to tune
 
 ## 3. Android behaviour
 
@@ -31,7 +31,7 @@
 
 ## 5. Store listing and paperwork
 
-- [ ] 5.1 Write `public/privacy.html` (no data collected, nothing leaves the device, contact address chosen by the user); verify it is published on GitHub Pages and reachable from a phone
+- [x] 5.1 Write `public/privacy.html` (no data collected, nothing leaves the device, contact address chosen by the user); verify it is published on GitHub Pages and reachable from a phone
 - [x] 5.2 Write `docs/play/listing.md`: title, short and full description, category, tags (in the plain voice of `docs/itch/description.md`), plus the form-answer checklist (Families ages 5–8, content rating, Data safety: nothing collected or shared, no ads, no login, paid, countries)
 - [x] 5.3 Add Playwright and `tools/capture_store.mjs` (`npm run capture:store`): staged scenes from fixed seeds via `window.game`, at least four landscape screenshots per required device set; verify two runs give the same scenes and sizes pass Play's limits
 - [x] 5.4 Capture the 1024×500 feature graphic in the same script; verify size and that the title reads at phone size

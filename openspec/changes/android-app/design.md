@@ -99,7 +99,15 @@
 
 ## Risks / Trade-offs
 
-- [WebGL performance in Android WebView lower than in Chrome] → Measure on a mid-range tablet early (task group 2); `game-shell` already has a 60 fps budget and light culling
+- [WebGL performance in Android WebView lower than in Chrome] → Measured on a Lenovo Tab M11 (TB350XU, Android 14, Helio G88 / Mali-G52), 4 s windows, seed 7:
+
+  | Setup | Swim with dumbo | Big glow |
+  |---|---|---|
+  | Bloom on, native 2000×1200 | 46.6 fps | 42.4 fps |
+  | Bloom on, pixel ratio 1.0 (1455×873) | 47.8 fps | 45.1 fps |
+  | Bloom off (`?nobloom`) | 60 fps | 58.5 fps |
+
+  Bloom's extra passes are the cost, not the pixel count. To tune (not in this change): a cheaper bloom (fewer blur levels, lower-resolution targets), or switch bloom off by itself when the first seconds of play run under ~55 fps. Until then this tablet misses the 60 fps goal by about a quarter, with the median frame still on time
 - [Tauri 2 mobile is younger than Capacitor] → Keep native code tiny and in committed `gen/` files; fall back to editing Kotlin directly
 - [New personal Play accounts must run a closed test with 12 testers for 14 days before production] → Start the closed test as soon as a first build works; if the account is older or an organisation, skip
 - [Families program review rejects something (e.g. a link out)] → No links out by spec; privacy page and Data safety form say "no data"
