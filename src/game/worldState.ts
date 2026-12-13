@@ -1,15 +1,15 @@
 import { CORAL_COLOURS, isCoralColour, isGlowColour, nextColour, type CoralColour, type GlowColour } from './colours';
 
 /** Friends that can be found. */
-export type FriendName = 'dumbo' | 'nautilus' | 'firefly' | 'cuttlefish' | 'giant-squid';
+export type FriendName = 'dumbo' | 'nautilus' | 'firefly' | 'cuttlefish' | 'giant-squid' | 'bigfin-squid';
 
 /** Sea creatures that get an album stamp too, but are not friends. */
-export type CreatureName = 'starfish' | 'phantom-jelly' | 'lantern-jelly';
+export type CreatureName = 'starfish' | 'phantom-jelly' | 'lantern-jelly' | 'anglerfish' | 'sea-pig' | 'gulper-eel';
 
 /** Everything with a stamp in the album. */
 export type StampName = FriendName | CreatureName;
 
-export const STAMP_NAMES: StampName[] = ['dumbo', 'nautilus', 'firefly', 'cuttlefish', 'giant-squid', 'starfish', 'phantom-jelly', 'lantern-jelly'];
+export const STAMP_NAMES: StampName[] = ['dumbo', 'nautilus', 'firefly', 'cuttlefish', 'giant-squid', 'bigfin-squid', 'starfish', 'phantom-jelly', 'lantern-jelly', 'anglerfish', 'sea-pig', 'gulper-eel'];
 
 /** Unlockable looks for the squid. Future slots (hat, fins) become more keys under `equipped`. */
 export interface Cosmetics {

@@ -249,4 +249,93 @@ describe('the assembled world', () => {
       expect(zoneAt(w.map, body.pos)).toBe('sunlit-reef');
     }
   });
+
+  test('the abyss lies under home, below the hole in its seabed', () => {
+    for (const s of [34, 35, 36, 37]) {
+      const w = generateWorld(s);
+      const home = w.map.zones.find((z) => z.name === 'home')!;
+      const abyss = w.map.zones.find((z) => z.name === 'abyss')!;
+      expect(abyss.rect.maxY).toBeLessThan(home.rect.minY);
+      // Always under home, never under Whale fall.
+      expect(abyss.rect.minX).toBeGreaterThan(home.rect.minX + 3);
+      expect(abyss.rect.maxX).toBeLessThan(home.rect.maxX);
+      expect(w.hole.x0).toBeGreaterThan(abyss.rect.minX);
+      expect(w.hole.x1).toBeLessThan(abyss.rect.maxX);
+    }
+  });
+
+  test('the squid swims down the hole into the abyss to its seabed, and back up', () => {
+    for (const s of [38, 39, 40, 41]) {
+      const w = generateWorld(s);
+      const world = buildLevel(w.level).world;
+      const body: Body = { pos: { x: (w.hole.x0 + w.hole.x1) / 2, y: 4 }, vel: { x: 0, y: 0 } };
+      for (let t = 0; t < 4; t += DT) {
+        steer(body, { kind: 'direction', x: 0, y: -1 }, DT);
+        collide(body, R, world, DT);
+      }
+      expect(zoneAt(w.map, body.pos)).toBe('abyss');
+      for (let t = 0; t < 7; t += DT) {
+        steer(body, { kind: 'direction', x: 0, y: 1 }, DT);
+        collide(body, R, world, DT);
+      }
+      expect(zoneAt(w.map, body.pos)).toBe('home');
+      expect(body.pos.y).toBeGreaterThan(3);
+    }
+  });
+
+  test('swimming across the hole, the squid is not pulled in', () => {
+    const w = generateWorld(42);
+    const world = buildLevel(w.level).world;
+    const body: Body = { pos: { x: w.hole.x0 - 1, y: 2.5 }, vel: { x: 0, y: 0 } };
+    for (let t = 0; t < 2; t += DT) {
+      steer(body, { kind: 'direction', x: 1, y: 0 }, DT);
+      collide(body, R, world, DT);
+    }
+    expect(body.pos.x).toBeGreaterThan(w.hole.x1 - 1);
+    expect(body.pos.y).toBeCloseTo(2.5, 1);
+  });
+
+  test('from home, the whole abyss is reachable through the hole', () => {
+    for (const s of [43, 44, 45]) {
+      const w = generateWorld(s);
+      const f = new Fields(buildLevel(w.level).world, w.level.start);
+      const a = w.level.abyss!;
+      for (const p of [...a.garden.map((g) => ({ x: g.x, y: g.y + 0.8 })), a.bigfin, a.angler, a.wait]) expect(f.distanceToWideReach(p.x, p.y, 2.4)).toBeLessThan(2.4);
+    }
+  });
+
+  test('the abyss\' roof and sides are solid', () => {
+    const w = generateWorld(46);
+    const world = buildLevel(w.level).world;
+    const r = w.map.zones.find((z) => z.name === 'abyss')!.rect;
+    const x = (w.hole.x0 + w.hole.x1) / 2 - r.minX > 32 ? r.minX + 6 : r.maxX - 6;
+    for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1]] as const) {
+      const body: Body = { pos: { x, y: r.maxY - 4 }, vel: { x: 0, y: 0 } };
+      for (let t = 0; t < 20; t += DT) {
+        steer(body, { kind: 'direction', x: dx, y: dy }, DT);
+        collide(body, R, world, DT);
+      }
+      expect(zoneAt(w.map, body.pos)).toBe('abyss');
+    }
+  });
+
+  test('home keeps the plants, starfish and everything else its saves point at', () => {
+    for (const s of [47, 48, 49]) {
+      const w = generateWorld(s);
+      const alone = generateValidZone(MIDNIGHT_HOME, s).layout.level;
+      expect(w.level.pieces.slice(0, alone.pieces.length)).toEqual(alone.pieces);
+      expect(w.level.plants.length).toBe(alone.plants.length);
+      w.level.plants.forEach((p, i) => {
+        const was = alone.plants[i];
+        const inHole = was.x > w.hole.x0 - 0.5 && was.x < w.hole.x1 + 0.5 && was.y! < 2;
+        if (!inHole) expect(p).toEqual(was);
+      });
+    }
+  });
+
+  test('generating the whole world stays quick', () => {
+    const t = performance.now();
+    for (let s = 0; s < 20; s++) generateWorld(s);
+    expect((performance.now() - t) / 20).toBeLessThan(60);
+  });
 });

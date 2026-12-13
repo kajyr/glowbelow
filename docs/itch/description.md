@@ -18,13 +18,17 @@ Beside your home lies Whale fall, where an old whale skeleton rests on the seabe
 
 ![Whale fall: the giant squid holds out its arm for a ride](devlog/whale-fall-giant-squid.jpg)
 
+Deep below home there is a hole in the seabed, and under it the abyss, the darkest place of all. Down there you see by your own little glow, and by the light your friends bring along. Sea pens and glass sponges light up when you glow at them, an eel puffs up like a balloon, and somewhere in the dark hangs a string of tiny lights: the bigfin squid, who will follow you like a floating lamp.
+
+![The abyss: dumbo, the fireflies and the bigfin squid light the dark](devlog/abyss-with-friends.jpg)
+
 ![Twilight: the swarm makes a heart between phantom jellies](shot-twilight-swarm.jpg)
 
 It is made for young children (around 6): no dying, no timers, nothing lost, no reading needed. Play by touch on a tablet, or with the arrow keys, Space to glow and Shift to dash on a laptop. Every new game is a freshly generated world, and a grown-up corner (hold the button for a moment) holds volume and reset.
 
 ![The sticker album](shot-album.jpg)
 
-**Early version.** More is coming: a sunlit reef at the top of the world, and an Italian translation.
+**Early version.** More is coming: an Italian translation, and more friends.
 
 Which friend will you find first?
 
@@ -74,7 +78,8 @@ In the gallery, in this order (3–5 is itch's sweet spot):
 2. `whale-fall-giant-squid.jpg` (from `devlog/`)
 3. `shot-twilight-swarm.jpg`
 4. `shot-album.jpg`
-5. dumbo in the cave (older shot, only on itch.io)
+5. `abyss-with-friends.jpg` (from `devlog/`)
+6. dumbo in the cave (older shot, only on itch.io)
 
 ## Theme
 

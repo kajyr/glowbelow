@@ -29,6 +29,8 @@ export function colliderOverlay(built: BuiltLevel): THREE.Group {
   for (const c of world.circles) circle(c, '#ff5ab4');
   for (const c of (built.level.corals ?? []).flatMap(placedCircles)) circle(c, '#5ad8ff');
   line(world.floor.xs.map((x, i) => new THREE.Vector3(x, world.floor.ys[i], 1)), '#ffd84a');
+  const under = world.under;
+  if (under) line(under.line.xs.map((x, i) => new THREE.Vector3(x, under.line.ys[i], 1)), '#ffd84a');
   for (const c of world.ceilings) line([new THREE.Vector3(c.x0, c.y, 1), new THREE.Vector3(c.x1, c.y, 1)], '#ffd84a');
   for (const b of world.blocks ?? []) {
     line(

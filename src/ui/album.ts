@@ -8,6 +8,10 @@ import fireflyArt from '../../artwork/friends/firefly-squid.svg?raw';
 import nautilusArt from '../../artwork/friends/nautilus.svg?raw';
 import cuttlefishArt from '../../artwork/friends/cuttlefish.svg?raw';
 import giantSquidArt from '../../artwork/friends/giant-squid.svg?raw';
+import bigfinArt from '../../artwork/friends/bigfin-squid.svg?raw';
+import anglerfishArt from '../../artwork/creatures/anglerfish.svg?raw';
+import seaPigArt from '../../artwork/creatures/sea-pig.svg?raw';
+import gulperEelArt from '../../artwork/creatures/gulper-eel.svg?raw';
 import starfishArt from '../../artwork/creatures/starfish.svg?raw';
 import phantomJellyArt from '../../artwork/creatures/phantom-jelly.svg?raw';
 import lanternJellyArt from '../../artwork/creatures/lantern-jelly.svg?raw';
@@ -21,6 +25,10 @@ export const ALBUM_STAMPS: { name: StampName; art: string }[] = [
   { name: 'dumbo', art: dumboArt },
   { name: 'starfish', art: starfishArt },
   { name: 'phantom-jelly', art: phantomJellyArt },
+  { name: 'bigfin-squid', art: bigfinArt },
+  { name: 'anglerfish', art: anglerfishArt },
+  { name: 'sea-pig', art: seaPigArt },
+  { name: 'gulper-eel', art: gulperEelArt },
   { name: 'firefly', art: fireflyArt },
   { name: 'lantern-jelly', art: lanternJellyArt },
   { name: 'nautilus', art: nautilusArt },

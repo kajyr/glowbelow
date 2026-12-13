@@ -1,4 +1,4 @@
-import { floorAt, type Block, type Ceiling, type CollisionWorld, type HeightLine } from '../game/collision';
+import { floorAt, seabedAt, type Block, type Ceiling, type CollisionWorld, type HeightLine } from '../game/collision';
 import type { Rect } from '../game/sparkleField';
 import type { Vec2 } from '../game/vec';
 import { plantId } from './ids';
@@ -43,6 +43,10 @@ export interface Level {
   fireflyGroups?: Vec2[];
   /** The nautilus' vertical cruise (Twilight): its x and lowest and highest y. */
   nautilus?: { x: number; y0: number; y1: number } | null;
+  /** The garden and the creatures' places (the abyss). */
+  abyss?: AbyssSpots;
+  /** The assembled world only: where the hole down to the abyss is, and the height (inside the rock) below which the abyss' seabed counts. */
+  under?: { hole: { x0: number; x1: number }; below: number };
   /** Solid rock blocks between and around zones (the assembled world). */
   blocks?: Block[];
   /** Spots on the seabed where bubbles rise. */
@@ -61,6 +65,31 @@ export interface Level {
   landing?: Vec2;
   /** The gap in the surface where the journey ends: its middle, at the surface (Sunlit reef). */
   sunbeam?: Vec2;
+}
+
+/** Something in the abyss' garden that lights up and stays lit. */
+export interface GardenSpot {
+  kind: 'sea-pen' | 'glass-sponge';
+  x: number;
+  y: number;
+  scale: number;
+}
+
+/** Where everything that lives in the abyss is. */
+export interface AbyssSpots {
+  garden: GardenSpot[];
+  /** Where the bigfin squid hides (its body; the arms hang far below). */
+  bigfin: Vec2;
+  /** Where it waits while the squid is in another zone: open water under the hole. */
+  wait: Vec2;
+  /** The middle of the anglerfish's slow drift. */
+  angler: Vec2;
+  /** The gulper eel's swim, back and forth. */
+  eel: { x0: number; x1: number; y: number };
+  /** The sea pig's walk along the seabed. */
+  seaPig: { x0: number; x1: number };
+  /** The abyss' own water, without the hole. */
+  area: Rect;
 }
 
 /** A coral in the garden, with the colour it starts in. */
@@ -86,7 +115,7 @@ export const skeletonPiece = (s: SkeletonPlacement): Placement => ({ piece: 'wha
 export interface BuiltLevel {
   level: Level;
   world: CollisionWorld;
-  floor: (x: number) => number;
+  floor: (x: number, y: number) => number;
   plants: { id: string; x: number; y: number; rot: number; scale: number }[];
 }
 
@@ -96,14 +125,16 @@ export function buildLevel(level: Level): BuiltLevel {
   const lanternColliders = (level.lanterns ?? []).flatMap((l) => placedCircles({ piece: 'jellyfish-lantern', x: l.x, y: l.y }));
   const skeleton = level.skeleton ? placedCircles(skeletonPiece(level.skeleton)) : [];
   const circles = [...level.pieces.flatMap(placedCircles), ...lanternColliders, ...skeleton];
-  const lines = level.pieces.map(placedFloor).filter((l): l is HeightLine => l !== null);
-  const floor = mergeLines(lines);
-  const world: CollisionWorld = { circles, floor, bounds: level.bounds, ceilings: level.ceilings, blocks: level.blocks ?? [] };
-  const floorFn = (x: number) => floorAt(floor, x);
+  const all = level.pieces.map(placedFloor).filter((l): l is HeightLine => l !== null);
+  const below = level.under?.below ?? -Infinity;
+  const floor = mergeLines(all.filter((l) => l.ys[0] >= below));
+  const under = level.under && { line: mergeLines(all.filter((l) => l.ys[0] < below)), ...level.under };
+  const world: CollisionWorld = { circles, floor, under, bounds: level.bounds, ceilings: level.ceilings, blocks: level.blocks ?? [] };
+  const floorFn = (x: number, y: number) => seabedAt(world, x, y);
   const plants = level.plants.map((p, i) => ({
     id: plantId(i),
     x: p.x,
-    y: p.y ?? floorFn(p.x) - 0.05,
+    y: p.y ?? floorAt(floor, p.x) - 0.05,
     rot: p.rot ?? 0,
     scale: p.scale ?? 1,
   }));

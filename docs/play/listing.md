@@ -23,6 +23,8 @@ Swim, catch drifting sparkles and give a pulse of light: sea plants bloom, jelly
 
 You are not alone down here. A dumbo octopus flaps along beside you, a phantom jelly drifts through the dark, a swarm of firefly squid follows you and makes shapes, and a very old nautilus cruises the Twilight waters. Glow at the ribs of an old whale skeleton and they play notes like a xylophone. Wake the giant squid with a big glow and ride its arm all the way up to the sunlit reef, where a shy cuttlefish hides among the corals.
 
+Below home lies the abyss, the darkest place of all. Down there you see by your own little glow and by the light your friends bring: the more friends, the more you see. Light up sea pens and glass sponges, meet a shy anglerfish, a hopping sea pig and an eel that puffs up like a balloon, and find the bigfin squid, who follows you like a floating lamp.
+
 Every friend you find goes into a sticker album, and your progress is saved on the device.
 
 Made for young children (around 6):

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { WorldState } from '../game/worldState';
 import { placementMatrix } from './instancing';
 import { envMaterial, type LocalLights } from './localLights';
-import { modelParts, type ModelPart, type Models } from './models';
+import { modelParts, type ModelName, type ModelPart, type Models } from './models';
 
 export type PlantState = 'unlit' | 'blooming' | 'lit';
 
@@ -25,12 +25,21 @@ export interface Plant {
 }
 
 const BLOOM_TIME = 0.9;
-const PLANT_LIGHT = new THREE.Color('#7fd8f0');
+
+/** Which model a plant uses and the light it gives once lit. */
+export interface PlantLook {
+  model: ModelName;
+  color: THREE.Color;
+  radius: number;
+  strength: number;
+}
+const GLOW_PLANT: PlantLook = { model: 'glow-plant', color: new THREE.Color('#7fd8f0'), radius: 4.2, strength: 0.5 };
 
 /**
  * Glow plants: unlit plants show a closed bud; a pulse makes them bloom
  * (bud shrinks, petals grow with a little overshoot) and they then stay lit,
- * swaying and lighting the area around them. Drawn with instancing: one
+ * swaying and lighting the area around them. The abyss' garden works the same
+ * way with its own models (`look`). Drawn with instancing: one
  * InstancedMesh per model part, matrices updated every frame.
  */
 export class PlantsView {
@@ -45,10 +54,11 @@ export class PlantsView {
     spots: { id: string; x: number; y: number; rot: number; scale: number }[],
     lights: LocalLights,
     private readonly world: WorldState,
+    private readonly look: PlantLook = GLOW_PLANT,
   ) {
     // Whether a plant is lit lives in the world state; plants lit before start open.
     this.plants = spots.map((s, i) => ({ ...s, state: world.isLit(s.id) ? 'lit' : 'unlit', t: 0, wiggle: 0, flash: 0, light: world.isLit(s.id) ? 1 : 0, phase: i * 1.7 }));
-    for (const part of modelParts(models['glow-plant'])) {
+    for (const part of modelParts(models[look.model])) {
       let material: THREE.Material;
       if (part.glow) {
         const glow = part.material.clone();
@@ -138,7 +148,7 @@ export class PlantsView {
         tmp.copy(base).multiply(part.pivot).multiply(scale).multiply(local);
         mesh.setMatrixAt(i, tmp);
       }
-      if (p.light > 0) lights.add(p.x, p.y + 1, 0.8, 4.2 + flash * 3, PLANT_LIGHT, 0.5 * p.light + flash * 1.2);
+      if (p.light > 0) lights.add(p.x, p.y + 1, 0.8, this.look.radius + flash * 3, this.look.color, this.look.strength * p.light + flash * 1.2);
     });
     for (const { mesh } of this.meshes) mesh.instanceMatrix.needsUpdate = true;
     if (this.glowMaterial) this.glowMaterial.emissiveIntensity = 2.2 + 0.3 * Math.sin(this.time * 2);

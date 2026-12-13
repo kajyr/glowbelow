@@ -62,7 +62,7 @@ export class DumboBrain {
   private pause = 0;
   private sinceGather = Infinity;
 
-  constructor(home: Vec2, floor: (x: number) => number = () => -Infinity) {
+  constructor(home: Vec2, floor: (x: number, y: number) => number = () => -Infinity) {
     this.body = new Follower(home, floor);
   }
 
@@ -184,14 +184,30 @@ export class DumboBrain {
 }
 
 /**
- * What dumbo may point at. In Whale fall: the ribs while any is unlit; once
+ * The unlit things friends may point at from a zone: in the abyss only the
+ * abyss' garden, and elsewhere never anything down there (that would be
+ * straight through the seabed).
+ */
+export function zoneThings(zone: string | null, things: PlantInfo[]): PlantInfo[] {
+  // Abyss ids, see levels/ids.ts.
+  return things.filter((t) => t.id.startsWith('abyss-') === (zone === 'abyss'));
+}
+
+/**
+ * What dumbo may point at. In the abyss: the garden, then the bigfin squid
+ * while it is still hidden, then nothing (a happy spin). In Whale fall: the ribs while any is unlit; once
  * they are all lit, the sleeping giant squid (the way up); once it is awake,
  * nothing, so dumbo spins happily. Elsewhere: every unlit thing.
  */
-export function dumboTargets(zone: string | null, things: PlantInfo[], giant: { x: number; y: number; awake: boolean } | null): PlantInfo[] {
-  if (zone !== 'whale-fall' || !giant) return things;
+export function dumboTargets(zone: string | null, things: PlantInfo[], giant: { x: number; y: number; awake: boolean } | null, bigfin: { x: number; y: number; found: boolean } | null = null): PlantInfo[] {
+  const here = zoneThings(zone, things);
+  if (zone === 'abyss') {
+    if (here.some((t) => !t.lit) || !bigfin || bigfin.found) return here;
+    return [{ id: 'bigfin-squid', x: bigfin.x, y: bigfin.y, lit: false }];
+  }
+  if (zone !== 'whale-fall' || !giant) return here;
   // Rib ids, see levels/ids.ts.
-  const ribs = things.filter((t) => t.id.startsWith('rib-'));
+  const ribs = here.filter((t) => t.id.startsWith('rib-'));
   if (ribs.some((r) => !r.lit)) return ribs;
   return giant.awake ? [] : [{ id: 'giant-squid', x: giant.x, y: giant.y, lit: false }];
 }

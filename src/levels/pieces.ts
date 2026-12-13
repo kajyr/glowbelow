@@ -24,6 +24,7 @@ export type PieceName =
   | 'ledge-3'
   | 'jellyfish-lantern'
   | 'whale-skeleton'
+  | 'bamboo-coral'
   | CoralPiece;
 
 /** The reef's corals (tools/make_corals.py): five shapes, -1 small and -2 large. */
@@ -150,6 +151,8 @@ export const PIECES: Record<PieceName, PieceDef> = {
   'jellyfish-lantern': { circles: [{ x: 0, y: 0.25, r: 0.6 }] },
   // tools/make_whale_skeleton.py: spine, ribs, the high part of the tail and the skull (src/levels/skeleton.ts).
   'whale-skeleton': { circles: skeletonCircles() },
+  // tools/make_bamboo_coral.py: scenery behind the play plane, never solid.
+  'bamboo-coral': { circles: [] },
   ...CORAL_DEFS,
 };
 

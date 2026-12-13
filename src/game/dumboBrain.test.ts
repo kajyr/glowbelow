@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DumboBrain, dumboTargets, nearestUnlit, POP_TIME, type DumboEvent, type PlantInfo, type SparkleInfo, type SquidInfo } from './dumboBrain';
+import { DumboBrain, dumboTargets, nearestUnlit, zoneThings, POP_TIME, type DumboEvent, type PlantInfo, type SparkleInfo, type SquidInfo } from './dumboBrain';
 import { TUNING } from './tuning';
 
 const DT = 1 / 60;
@@ -234,6 +234,29 @@ describe('dumbo in Whale fall', () => {
   });
 
   test('elsewhere, everything unlit counts', () => {
-    expect(dumboTargets('home', things, giant)).toBe(things);
+    expect(dumboTargets('home', things, giant)).toEqual(things);
+  });
+});
+
+describe('friends pointing in the abyss', () => {
+  const things: PlantInfo[] = [
+    { id: 'plant-0', x: 20, y: 1, lit: false },
+    { id: 'abyss-plant-0', x: 21, y: -40, lit: false },
+    { id: 'abyss-plant-1', x: 60, y: -40, lit: true },
+  ];
+  const bigfin = { x: 70, y: -25, found: false };
+  const lit = things.map((t) => ({ ...t, lit: true }));
+
+  test('the garden first, then the hidden bigfin squid, then nothing: a happy spin', () => {
+    expect(dumboTargets('abyss', things, null, bigfin).map((t) => t.id)).toEqual(['abyss-plant-0', 'abyss-plant-1']);
+    expect(dumboTargets('abyss', lit, null, bigfin)).toEqual([{ id: 'bigfin-squid', x: 70, y: -25, lit: false }]);
+    expect(nearestUnlit({ x: 60, y: -30 }, dumboTargets('abyss', lit, null, { ...bigfin, found: true }))).toBeNull();
+  });
+
+  test('never through home\'s seabed, nor up from the abyss', () => {
+    expect(zoneThings('home', things).map((t) => t.id)).toEqual(['plant-0']);
+    expect(zoneThings('whale-fall', things).map((t) => t.id)).toEqual(['plant-0']);
+    expect(dumboTargets('home', [things[1]], null, bigfin)).toEqual([]);
+    expect(zoneThings('abyss', things).some((t) => t.id === 'plant-0')).toBe(false);
   });
 });

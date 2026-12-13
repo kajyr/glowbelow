@@ -15,7 +15,7 @@ export const WATER = new THREE.Color('#041233');
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.5, 300);
+  readonly camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.5, 500);
   private readonly glow = new GlowPass();
   /** Whether the soft glow is drawn (see game/glowFallback.ts for who decides). */
   glowOn = true;
@@ -56,6 +56,12 @@ export class Stage {
     const k = Math.min(1, Math.max(0, amount));
     this.glow.threshold = 0.8 + 0.15 * k;
     this.glow.strength = 0.8 - 0.35 * k;
+  }
+
+  /** How deep in the abyss the camera is (0 … 1): the fog comes closer, so far rocks sink into the dark. */
+  setDeep(amount: number): void {
+    const fog = this.scene.fog as THREE.Fog | null;
+    if (fog) fog.far = CAMERA_DISTANCE + 22 - 8 * amount;
   }
 
   resize(): void {

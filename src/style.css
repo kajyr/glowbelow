@@ -796,6 +796,76 @@ button {
 }
 
 /*
+ * Short screens (a phone or a small tablet in landscape): three rows of
+ * stamps leave no room underneath, so the strips and the dots move beside them.
+ */
+@media (max-height: 700px) {
+  .album-book {
+    --icon: clamp(16px, 5vh, 24px);
+    --side: calc(3 * 64px + 8px);
+    --cell: min(calc((100dvh - 44px - (var(--rows, 2) - 1) * 8px) / var(--rows, 2)), calc((100vw - 330px) / var(--cols, 3)));
+    width: auto;
+    max-width: calc(100% - 20px);
+    max-height: calc(100% - 20px);
+    /* Room on the right for the close button, clear of the strips. */
+    padding: 10px 50px 10px 10px;
+    grid-template-columns: minmax(0, auto) var(--side);
+    gap: 12px;
+  }
+
+  .album-grid {
+    gap: 8px;
+  }
+
+  .stamp {
+    padding: 4px;
+  }
+
+  .stamp .friend-name {
+    margin-top: 2px;
+    font-size: clamp(10px, 2.4vh, 16px);
+    white-space: nowrap;
+  }
+
+  .friend-art svg {
+    max-height: none;
+  }
+
+  .album-bottom {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .album-stars {
+    flex: none;
+    width: 100%;
+    gap: 4px;
+  }
+
+  .starfish-row {
+    padding: 3px 8px;
+    border-radius: 10px;
+  }
+
+  .album-colours {
+    gap: 0 4px;
+  }
+
+  .album-done {
+    left: 8px;
+    top: 0;
+    height: auto;
+    width: calc(var(--side) - 40px);
+  }
+
+  .album-close {
+    top: -8px;
+    right: -8px;
+  }
+}
+
+/*
  * The completed stamp: red ink at an angle, like a real rubber stamp,
  * stamped over the left of the starfish strips, so it covers none of the
  * creatures. It thumps down when the journey ends (with a little shake of

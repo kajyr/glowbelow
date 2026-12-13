@@ -1,4 +1,4 @@
-import { blockOverlap, ceilingAt, floorAt, type CollisionWorld } from '../game/collision';
+import { blockOverlap, ceilingAt, seabedAt, type CollisionWorld } from '../game/collision';
 import type { Vec2 } from '../game/vec';
 
 /** Grid cell size in world units. */
@@ -60,11 +60,10 @@ export class Fields {
     const b = world.bounds;
     for (let ix = 0; ix < cols; ix++) {
       const x = this.cx(ix);
-      const floor = floorAt(world.floor, x);
       const top = ceilingAt(world, x);
       for (let iy = 0; iy < rows; iy++) {
         const y = this.cy(iy);
-        if (x - radius < b.minX || x + radius > b.maxX || y - radius < b.minY || y - floor < radius || y + radius > top) {
+        if (x - radius < b.minX || x + radius > b.maxX || y - radius < b.minY || y - seabedAt(world, x, y) < radius || y + radius > top) {
           free[this.idx(ix, iy)] = 0;
         }
       }

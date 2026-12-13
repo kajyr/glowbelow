@@ -11,11 +11,11 @@ describe('album grid', () => {
     expect(gridSize(9)).toEqual({ cols: 4, rows: 3 });
   });
 
-  test('has every stamp once, zone by zone, in a 4 by 2 grid today', () => {
+  test('has every stamp once, zone by zone, in a 4 by 3 grid today', () => {
     const names = ALBUM_STAMPS.map((f) => f.name);
-    expect(names).toEqual(['dumbo', 'starfish', 'phantom-jelly', 'firefly', 'lantern-jelly', 'nautilus', 'giant-squid', 'cuttlefish']);
+    expect(names).toEqual(['dumbo', 'starfish', 'phantom-jelly', 'bigfin-squid', 'anglerfish', 'sea-pig', 'gulper-eel', 'firefly', 'lantern-jelly', 'nautilus', 'giant-squid', 'cuttlefish']);
     expect([...names].sort()).toEqual([...STAMP_NAMES].sort());
-    expect(gridSize(ALBUM_STAMPS.length)).toEqual({ cols: 4, rows: 2 });
+    expect(gridSize(ALBUM_STAMPS.length)).toEqual({ cols: 4, rows: 3 });
   });
 });
 

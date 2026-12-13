@@ -172,6 +172,37 @@ export const TUNING = {
     slowFps: 55,
     slowSeconds: 3,
   },
+  abyss: {
+    // How dark it is: the share of the usual light that reaches rocks, seabed and animals
+    // (home at its darkest has 0.24), and what the lit garden adds to it.
+    ambient: 0.07,
+    gardenAmbient: 0.05,
+    // Circles of light, in world units (the screen is about 16 x 11).
+    strength: 1.7,
+    halo: 0.065, // how much the water itself lights up inside a circle
+    squidRadius: 3.6,
+    squidStrength: 1.2, // on top of its usual light
+    dumboRadius: 3.4,
+    swarmRadius: [2, 5] as const, // with one group … with all five
+    gardenRadius: 2.2,
+    gardenStrength: 1.4,
+    bigfin: {
+      radius: 7,
+      speed: 1.6, // the squid swims at 4.5
+      waitSpeed: 4, // on its way to wait below the hole, out of sight
+      above: 4,
+      beside: 3,
+      wakeTime: 3, // lighting up, from its arm tips to its body
+      waveTime: 1.6,
+      // Its shape around its position: the arms hang this far down, the fins reach this far up and to the sides.
+      arms: 7.5,
+      fins: 1.7,
+      halfWidth: 2.6,
+    },
+    angler: { drift: { x: 2.2, y: 0.9 }, surprise: 5, lampRadius: 1.2 },
+    seaPig: { speed: 0.35, surprise: 1.8 },
+    eel: { speed: 0.8, surprise: 3.4 },
+  },
   ending: {
     beamWidth: 3.2, // the sunbeam's gap in the surface: only swimming up into it plays the ending
     reach: 1.4, // the squid this close under the surface, inside the gap, reaches the top of the world

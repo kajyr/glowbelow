@@ -27,11 +27,22 @@ export interface Block {
   maxX: number;
   minY: number;
   maxY: number;
+  /** Drawn up to the front of the seabed, not only behind the play plane (the rock over the abyss). */
+  front?: boolean;
+}
+
+/** A second seabed under the first one (the abyss, under home), and the hole that joins them. */
+export interface UnderFloor {
+  line: HeightLine;
+  hole: { x0: number; x1: number };
+  /** Inside the rock between the two: points lower than this belong to the lower seabed. */
+  below: number;
 }
 
 export interface CollisionWorld {
   circles: Circle[];
   floor: HeightLine;
+  under?: UnderFloor;
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
   ceilings: Ceiling[];
   /** Solid rock blocks (the world around and between zones). */
@@ -82,6 +93,12 @@ export function floorAt(line: HeightLine, x: number): number {
   return ys[lo] + (ys[hi] - ys[lo]) * t;
 }
 
+/** The seabed under a point: the upper one, or the lower one for points below it or over the hole. */
+export function seabedAt(world: Pick<CollisionWorld, 'floor' | 'under'>, x: number, y: number): number {
+  const u = world.under;
+  return floorAt(u && (y < u.below || (x > u.hole.x0 && x < u.hole.x1)) ? u.line : world.floor, x);
+}
+
 export function ceilingAt(world: CollisionWorld, x: number): number {
   let top = world.bounds.maxY;
   for (const c of world.ceilings) if (x >= c.x0 && x <= c.x1) top = Math.min(top, c.y);
@@ -125,7 +142,7 @@ export function collide(body: Body, radius: number, world: CollisionWorld, dt: n
     if (o) hit(o.nx, o.ny, o.depth);
   }
 
-  const floor = floorAt(world.floor, body.pos.x);
+  const floor = seabedAt(world, body.pos.x, body.pos.y);
   const floorDepth = floor + radius - body.pos.y;
   if (floorDepth > 0) hit(0, 1, floorDepth);
 

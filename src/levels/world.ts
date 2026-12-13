@@ -70,6 +70,15 @@ export function translateLevel(level: Level, d: Vec2): Level {
     corals: level.corals?.map((c) => ({ ...c, x: c.x + d.x, y: c.y + d.y })),
     cuttlefish: level.cuttlefish ? { ...level.cuttlefish, x: level.cuttlefish.x + d.x, y: level.cuttlefish.y + d.y } : level.cuttlefish,
     landing: level.landing ? move(level.landing, d) : level.landing,
+    abyss: level.abyss && {
+      garden: level.abyss.garden.map((g) => ({ ...g, x: g.x + d.x, y: g.y + d.y })),
+      bigfin: move(level.abyss.bigfin, d),
+      wait: move(level.abyss.wait, d),
+      angler: move(level.abyss.angler, d),
+      eel: { x0: level.abyss.eel.x0 + d.x, x1: level.abyss.eel.x1 + d.x, y: level.abyss.eel.y + d.y },
+      seaPig: { x0: level.abyss.seaPig.x0 + d.x, x1: level.abyss.seaPig.x1 + d.x },
+      area: moveRect(level.abyss.area, d),
+    },
     sunbeam: level.sunbeam ? move(level.sunbeam, d) : level.sunbeam,
   };
 }

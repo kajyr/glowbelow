@@ -4,12 +4,16 @@ import { FactPlayer } from './audio/facts';
 import { BumpState } from './game/bump';
 import { Dash, dashDirection } from './game/dash';
 import { collide } from './game/collision';
-import { DumboBrain, dumboTargets } from './game/dumboBrain';
+import { abyssCreatures, type AbyssCreatureName } from './game/abyssCreatures';
+import { lightCircles, type CircleOwner } from './game/abyssLight';
+import { Bigfin } from './game/bigfin';
+import { DumboBrain, dumboTargets, zoneThings } from './game/dumboBrain';
 import { GlowMeter } from './game/glowMeter';
-import { brighten, mix, moodColor, reefness, twilightness, WHALE_FALL_WATER, whaleFallness, worldMood } from './game/mood';
+import { abyssness, brighten, mix, moodColor, reefness, twilightness, WHALE_FALL_WATER, whaleFallness, worldMood } from './game/mood';
 import { LIGHTABLE, type GlowTarget } from './game/glowTargets';
 import { Jelly } from './game/jelly';
 import { Hints, type InputKind } from './game/hints';
+import { viewFloor } from './game/viewFloor';
 import { PulseSystem } from './game/pulse';
 import { shaftPush, surfacePush } from './game/shaft';
 import { CoralTouch, coralId } from './game/corals';
@@ -48,6 +52,9 @@ import { DumboView } from './render/dumboView';
 import { Effects } from './render/effects';
 import { LocalLights } from './render/localLights';
 import { loadModels } from './render/models';
+import { AbyssCreaturesView } from './render/abyssCreaturesView';
+import { LightHalos } from './render/lightHalos';
+import { BigfinView } from './render/bigfinView';
 import { PlantsView } from './render/plants';
 import { SparklesView } from './render/sparklesView';
 import { SquidView } from './render/squidView';
@@ -59,7 +66,7 @@ import { FireflyView } from './render/fireflyView';
 import { NautilusView } from './render/nautilusView';
 import { RingsView } from './render/ringsView';
 import { StarfishView } from './render/starfishView';
-import { ribId, starfishIds } from './levels/ids';
+import { abyssPlantId, ribId, starfishIds } from './levels/ids';
 import { SkeletonView } from './render/skeletonView';
 import { GiantSquidView } from './render/giantSquidView';
 import { FishView } from './render/fishView';
@@ -76,6 +83,13 @@ const STEP = 1 / 60;
 /** The squid's own light: its glow colour (see `wearGlow`). */
 const SQUID_LIGHT = new THREE.Color('#5dcaa5');
 
+/** The friends' circles of light in the abyss. */
+const CIRCLE_LIGHT: Record<CircleOwner, THREE.Color> = {
+  squid: SQUID_LIGHT,
+  dumbo: new THREE.Color('#ff9c62'),
+  swarm: new THREE.Color('#5aa8ff'),
+  bigfin: new THREE.Color('#d8c0ff'),
+};
 const params = new URLSearchParams(location.search);
 const DEBUG = params.has('debug');
 
@@ -108,15 +122,15 @@ async function boot() {
   const gameWorld = generateWorld(worldSeed);
   const zone = gameWorld.home;
   const genMs = performance.now() - genStart;
-  if (DEBUG) console.info(`[world] seed ${worldSeed} (home from ${zone.seed}, ${zone.attempts} tries; twilight ${gameWorld.twilight.attempts} tries; whale fall ${gameWorld.whaleFall.attempts} tries), generated in ${genMs.toFixed(1)} ms`);
+  if (DEBUG) console.info(`[world] seed ${worldSeed} (home from ${zone.seed}, ${zone.attempts} tries; twilight ${gameWorld.twilight.attempts} tries; whale fall ${gameWorld.whaleFall.attempts} tries; abyss ${gameWorld.abyss.attempts} tries), generated in ${genMs.toFixed(1)} ms`);
   const built = buildLevel(gameWorld.level);
   const level = built.level;
   const models = await loadModels();
 
   // ------------------------------------------------------------ scene
   const scene = stage.scene;
-  scene.add(buildWorld(models, level.pieces, lights));
-  scene.add(buildRockFill(level.blocks ?? [], lights));
+  scene.add(buildWorld(models, level.pieces, lights, gameWorld.hole));
+  scene.add(buildRockFill(level.blocks ?? [], lights, gameWorld.hole));
   // Everything that changes as the player plays (lit things, found friends) lives here.
   const worldState = saved?.state ?? new WorldState(worldSeed);
   if (DEBUG && saved) console.info(`[save] continuing in ${saved.zone}${saved.relayout ? ' (older layout: lit things dropped)' : ''}`);
@@ -194,6 +208,25 @@ async function boot() {
   const disguise = { base: neighbours[0] ?? 'pink', odd: CORAL_COLOURS.find((c) => !neighbours.includes(c))! };
   const cuttlefishView = new CuttlefishView(models, hide, disguise, lights);
   scene.add(cuttlefishView.root, cuttlefishView.disguise);
+  // The abyss: its garden of sea pens and glass sponges, the bigfin squid and three gentle animals.
+  const abyss = level.abyss;
+  if (!abyss) throw new Error('the world has no abyss');
+  const gardenSpots = abyss.garden.map((g, i) => ({ ...g, id: abyssPlantId(i), rot: 0 }));
+  const gardenLook = { radius: TUNING.abyss.gardenRadius, strength: TUNING.abyss.gardenStrength };
+  const garden = [
+    new PlantsView(models, gardenSpots.filter((g) => g.kind === 'sea-pen'), lights, worldState, { model: 'sea-pen', color: new THREE.Color('#ff9ad6'), ...gardenLook }),
+    new PlantsView(models, gardenSpots.filter((g) => g.kind === 'glass-sponge'), lights, worldState, { model: 'glass-sponge', color: new THREE.Color('#8cf5dc'), ...gardenLook }),
+  ];
+  garden.forEach((g) => scene.add(g.group));
+  const gardenLit = () => garden.reduce((n, g) => n + g.litCount, 0) / gardenSpots.length;
+  const bigfin = new Bigfin(abyss.bigfin, abyss.wait, abyss.area);
+  const bigfinView = new BigfinView(models, lights);
+  scene.add(bigfinView.root);
+  const creatures = abyssCreatures(abyss, built.floor);
+  const creaturesView = new AbyssCreaturesView(models, creatures, lights);
+  scene.add(creaturesView.group);
+  const halos = new LightHalos();
+  scene.add(halos.group);
   const field = new SparkleField({
     // Sparkles drift in each zone's water, never in the rock between them.
     bounds: [sparkleBounds(zone.layout.level), ...gameWorld.map.zones.filter((z) => z.name !== 'home').map((z) => ({ minX: z.rect.minX + 1, maxX: z.rect.maxX - 1, minY: z.rect.minY + 1, maxY: z.rect.maxY - 5 }))],
@@ -209,7 +242,7 @@ async function boot() {
   const jellyView = jelly ? new JellyView(models, lights) : null;
   if (jellyView) scene.add(jellyView.root);
   scene.add(sparkles.mesh);
-  const effects = new Effects(level.bounds, level.bubbleVents, gameWorld.reefPassage);
+  const effects = new Effects(level.bounds, level.bubbleVents, gameWorld.reefPassage, gameWorld.hole);
   scene.add(effects.group);
   const overlay = colliderOverlay(built);
   const reach = reachOverlay(zone.fields, zone.paths, jellyArea?.cells ?? null);
@@ -224,6 +257,8 @@ async function boot() {
   scene.background = water;
   let overview = false;
   const rig = new CameraRig(stage, level.cameraBounds);
+  /** The view rests on home's seabed and lowers only down the hole. */
+  const lowestView = () => (rig.floor = viewFloor(body.pos, gameWorld.hole, zone.layout.level.cameraBounds.minY, level.cameraBounds.minY));
 
   // ------------------------------------------------------------ state
   // A continued game starts at the entry of the zone it was left in.
@@ -233,6 +268,7 @@ async function boot() {
   if (worldState.hasFound('dumbo')) brain.restore({ x: entry.x - 1.8, y: entry.y + 0.5 });
   if (nautilus && worldState.hasFound('nautilus')) nautilus.found = true;
   if (worldState.hasFound('cuttlefish')) cuttlefish.restore();
+  if (worldState.hasFound('bigfin-squid')) bigfin.restore();
   if (worldState.hasFound('giant-squid')) {
     giant.restore();
     // Find the way up while the title shows, not in the middle of play.
@@ -302,8 +338,13 @@ async function boot() {
     'lantern-jelly': () => synth.lantern(),
     'giant-squid': () => synth.giantSquid(),
     cuttlefish: () => synth.cuttlefish(),
+    'bigfin-squid': () => synth.bigfin(),
+    anglerfish: () => synth.anglerfish(),
+    'sea-pig': () => synth.seaPig(),
+    'gulper-eel': () => synth.gulperEel(),
   };
   const starfishZones: StarfishZone[] = [
+    { zone: 'abyss', tint: '#060d24', ids: starfish.idsIn('abyss') },
     { zone: 'home', tint: '#0b2150', ids: starfish.idsIn('home') },
     { zone: 'twilight', tint: '#3b3f8f', ids: starfish.idsIn('twilight') },
     { zone: 'whale-fall', tint: '#1f4a73', ids: starfish.idsIn('whale-fall') },
@@ -356,9 +397,11 @@ async function boot() {
   // A continued game where everything was lit has already celebrated.
   let celebrated = plants.allLit;
   let twilightCelebrated = lanterns.lanterns.length > 0 && lanterns.allLit;
+  let gardenCelebrated = gardenLit() === 1;
   let zoom = 0; // 0 on the title (closer), 1 in play
   let logicSteps = 0;
 
+  lowestView();
   rig.snap(body.pos);
   stage.onResize = (w, h) => {
     effects.setPixelScale(h);
@@ -442,6 +485,7 @@ async function boot() {
     plants.plants.forEach((p, i) => setTimeout(() => touchPlant(p.id), i * 60));
     lanterns.lanterns.forEach((l, i) => setTimeout(() => touchLantern(l.id), i * 60));
     ribIds.forEach((id, i) => setTimeout(() => touchRib(id), i * 120));
+    gardenSpots.forEach((g, i) => setTimeout(() => touchGarden(g.id), i * 60));
   }
 
   // ------------------------------------------------------------ events
@@ -459,6 +503,36 @@ async function boot() {
     for (const p of plants.plants) plants.flashAfter(p.id, 1 + Math.abs(p.x - body.pos.x) / 14);
     setTimeout(() => synth.chord(), 900);
     if (brain.state === 'following') setTimeout(() => dumboView.happySpin(), 1200);
+  }
+
+  /** A sea pen or glass sponge in the abyss: like a glow plant, with its own celebration. */
+  function touchGarden(id: string) {
+    if (!garden.some((g) => g.touch(id) === 'bloom')) return;
+    synth.bloom();
+    if (gardenLit() < 1 || gardenCelebrated) return;
+    gardenCelebrated = true;
+    for (const g of garden) for (const p of g.plants) g.flashAfter(p.id, 1 + Math.abs(p.x - body.pos.x) / 14);
+    setTimeout(() => synth.chord(), 900);
+    if (brain.state === 'following') setTimeout(() => dumboView.happySpin(), 1200);
+  }
+
+  /** A glow reached the bigfin squid's body or arms: it lights up (the first time) or waves. */
+  function touchBigfin() {
+    const r = bigfin.pulse();
+    if (!r) return;
+    synth.bigfin(r === 'wave');
+    if (r === 'found' && worldState.find('bigfin-squid')) {
+      setTimeout(() => hud.stickerFly(stage.toScreen(new THREE.Vector3(bigfin.pos.x, bigfin.pos.y, 0)), stampArt('bigfin-squid')), TUNING.abyss.bigfin.wakeTime * 1000);
+    }
+  }
+
+  const creatureSounds: Record<AbyssCreatureName, () => void> = { anglerfish: () => synth.anglerfish(), 'sea-pig': () => synth.seaPig(), 'gulper-eel': () => synth.gulperEel() };
+  /** A glow reached one of the abyss' animals: its little surprise, and its stamp the first time. */
+  function touchCreature(name: string) {
+    const c = creatures.find((q) => q.name === name);
+    if (!c?.pulse()) return;
+    creatureSounds[c.name]();
+    meetCreature(c.name, c.pos);
   }
 
   function touchLantern(id: string) {
@@ -642,6 +716,18 @@ async function boot() {
   // The giant squid moves once awake; its target follows it (see logic).
   const giantTarget: GlowTarget = { id: 'giant-squid', kind: 'giant', x: giant.pos.x, y: giant.pos.y, r: 3 };
   glowTargets.push(giantTarget);
+  // The bigfin squid (its body, and its long arms below it) and the abyss' animals move too.
+  const bigfinTargets: GlowTarget[] = [
+    { id: 'bigfin-body', kind: 'bigfin', x: 0, y: 0, r: 1.5 },
+    { id: 'bigfin-arms', kind: 'bigfin', x: 0, y: 0, r: 2.2 },
+    { id: 'bigfin-tips', kind: 'bigfin', x: 0, y: 0, r: 2.2 },
+  ];
+  const creatureTargets: GlowTarget[] = creatures.map((c) => ({ id: c.name, kind: 'abyss-creature', x: c.pos.x, y: c.pos.y, r: c.r }));
+  glowTargets.push(...gardenSpots.map((g): GlowTarget => ({ id: g.id, kind: 'abyss-plant', x: g.x, y: g.y + 0.8, r: 0.5 })), ...bigfinTargets, ...creatureTargets);
+  const moveAbyssTargets = () => {
+    bigfinTargets.forEach((t, i) => Object.assign(t, { x: bigfin.pos.x, y: bigfin.pos.y - [0, 3, 5.5][i] }));
+    creatureTargets.forEach((t, i) => Object.assign(t, { x: creatures[i].pos.x, y: creatures[i].pos.y }));
+  };
   const fireflyGroupOf = new Map(swarm.groups.map((_g, i) => [fireflyGroupId(i), i]));
   const glowById = new Map(glowTargets.map((t) => [t.id, t]));
   // A continued game wears the glow colour it chose.
@@ -782,6 +868,10 @@ async function boot() {
         }
       }
     }
+    // The bigfin squid follows only inside the abyss; its neighbours wander about.
+    bigfin.update(dt, zoneHere === 'abyss' ? body.pos : null);
+    for (const c of creatures) c.update(dt);
+    moveAbyssTargets();
     pulses.update(dt);
     const ribsReached: GlowTarget[] = [];
     const coralsReached: string[] = [];
@@ -790,6 +880,9 @@ async function boot() {
       if (kind === 'cave') discoverDumbo();
       else if (kind === 'plant') touchPlant(id);
       else if (kind === 'lantern') touchLantern(id);
+      else if (kind === 'abyss-plant') touchGarden(id);
+      else if (kind === 'bigfin') touchBigfin();
+      else if (kind === 'abyss-creature') touchCreature(id);
       else if (kind === 'firefly') joinFireflies(fireflyGroupOf.get(id) ?? -1);
       else if (kind === 'starfish') touchStarfish(id);
       else if (kind === 'rib') ribsReached.push(glowById.get(id)!);
@@ -806,14 +899,16 @@ async function boot() {
     // Corals reached by a glow all change at once; one chime for the lot.
     coralsReached.forEach((id, i) => touchCoral(id, i === 0));
 
+    // In Whale fall: the ribs, then the sleeping giant squid (the way up). In the abyss: its garden, then the hidden bigfin squid.
+    const things = unlitThings();
+    const targets = dumboTargets(zoneHere, things, { x: giant.pos.x, y: giant.pos.y, awake: giant.state !== 'asleep' }, { ...bigfin.pos, found: bigfin.state !== 'hidden' });
     const dumboEvent = brain.update(
       dt,
       { pos: body.pos, vel: body.vel, facing: squidView.facing },
-      // In Whale fall: the ribs, then the sleeping giant squid (the way up).
-      dumboTargets(zoneHere, unlitThings(), { x: giant.pos.x, y: giant.pos.y, awake: giant.state !== 'asleep' }),
+      targets,
       brain.state === 'following' ? field.drifting() : [],
     );
-    swarm.update(dt, { pos: body.pos, vel: body.vel, facing: squidView.facing }, unlitThings());
+    swarm.update(dt, { pos: body.pos, vel: body.vel, facing: squidView.facing }, zoneHere === 'abyss' ? targets : zoneThings(zoneHere, things));
     for (const e of nautilus?.update(dt, body.pos, TUNING.squid.radius) ?? []) {
       if (e.kind === 'shed') field.shed(e.at, e.drift);
       else if (e.kind === 'met') meetNautilus();
@@ -864,7 +959,23 @@ async function boot() {
     // The reef is always bright: nothing there needs lighting up.
     const lit = homeOrTwilight + (ribsLit - homeOrTwilight) * wf + (1 - homeOrTwilight) * rf;
     lights.begin();
-    lights.add(body.pos.x, body.pos.y, 1.2, 2.8, SQUID_LIGHT, 0.2 + 0.4 * meter.value, 0, true);
+    // The squid's own light and, in the abyss, a circle around each friend with it.
+    const ab = abyssness(body.pos.y);
+    const circles = lightCircles(ab, meter.value, {
+      squid: body.pos,
+      dumbo: brain.state === 'following' ? brain.pos : null,
+      swarm: swarm.joined.length > 0 ? { ...swarm.centre.pos, groups: swarm.joined.length } : null,
+      bigfin: { ...bigfin.pos, glow: bigfin.glow },
+    });
+    halos.begin();
+    for (const c of circles) {
+      lights.add(c.x, c.y, c.owner === 'bigfin' ? 0.5 : 1.2, c.radius, CIRCLE_LIGHT[c.owner], c.strength, 0.05 * ab, true);
+      halos.add(c.x, c.y, c.radius, CIRCLE_LIGHT[c.owner], TUNING.abyss.halo * Math.min(1, c.strength) * ab);
+    }
+    halos.end();
+    garden.forEach((g) => g.update(frameDt, lights));
+    bigfinView.update(frameDt, bigfin, body.pos);
+    creaturesView.update(frameDt, lights);
     plants.update(frameDt, lights);
     lanterns.update(frameDt, lights);
     fireflyView.update(frameDt, lights);
@@ -873,7 +984,10 @@ async function boot() {
     giantView.update(frameDt, giant, body.pos, lights);
     effects.update(frameDt, stage.camera, pulses.active, lights);
     reefView.update(frameDt, lights);
-    lights.end(0.24 + 0.46 * lit + 0.06 * tw + 0.3 * rf, rig.view());
+    const usual = 0.24 + 0.46 * lit + 0.06 * tw + 0.3 * rf;
+    const dark = TUNING.abyss.ambient + TUNING.abyss.gardenAmbient * gardenLit();
+    lights.end(usual + (dark - usual) * ab, rig.view());
+    stage.setDeep(abyssness(stage.camera.position.y));
     const camWf = whaleFallness(homeLeft, stage.camera.position.x);
     const camRf = reefness(reefFloor, stage.camera.position.y);
     const wc = mix(brighten(moodColor(moodStops, stage.camera.position.y), lanternsLit * twilightness(homeTop, stage.camera.position.y) * (1 - camRf)), brighten(WHALE_FALL_WATER, ribsLit * 0.45), camWf);
@@ -902,6 +1016,7 @@ async function boot() {
 
     // The camera eases in from the title close-up.
     zoom += ((mode === 'play' ? 1 : 0) - zoom) * (1 - Math.exp(-4 * frameDt));
+    lowestView();
     if (mode === 'play') rig.follow(body.pos, frameDt, input.holding);
     else rig.centreOn({ x: body.pos.x, y: body.pos.y - 0.3 });
     stage.camera.position.z = CAMERA_DISTANCE * (0.62 + 0.38 * zoom);
@@ -922,6 +1037,7 @@ async function boot() {
     synth.setZone(tw);
     synth.setWhaleFall(wf);
     synth.setReef(rf);
+    synth.setAbyss(ab);
 
     const watched = stepFallback(fallback, { frameTime: realDt, playing: wantsAwake({ mode, paused, overlayOpen }), mode: glowMode });
     const tripped = watched.off && !fallback.off;
@@ -965,10 +1081,11 @@ async function boot() {
     body.pos.x = x;
     body.pos.y = y;
     body.vel.x = body.vel.y = 0;
+    lowestView();
     rig.snap(body.pos);
   };
   const play = () => start('touch');
-  if (DEBUG) Object.assign(window, { game: { body, meter, plants, brain, field, stage, pulses, hints, synth, rig, zone, gameWorld, worldSeed, genMs, jelly, worldState, swarm, nautilus, dash, saver, parent, album, rings, starfish, giant, skeletonView, whaleSong, coralsView, cuttlefish, colourGame, play, teleport, lightAll } });
+  if (DEBUG) Object.assign(window, { game: { body, meter, plants, brain, field, stage, pulses, hints, synth, rig, zone, gameWorld, worldSeed, genMs, jelly, worldState, swarm, nautilus, dash, saver, parent, album, rings, starfish, giant, skeletonView, whaleSong, coralsView, cuttlefish, colourGame, garden, bigfin, creatures, play, teleport, lightAll } });
 }
 
 boot().catch((err) => {

@@ -244,4 +244,29 @@ describe('save', () => {
       expect(loadSave(s)).toBeNull();
     }
   });
+
+  test('the abyss: lit garden things, its friend, animals and starfish are kept', () => {
+    const s = memory();
+    const w = played();
+    w.light('abyss-plant-4');
+    for (const n of ['bigfin-squid', 'anglerfish', 'sea-pig', 'gulper-eel'] as const) w.find(n);
+    w.findStarfish('starfish-abyss-2');
+    writeSave(s, w, 'abyss');
+    const back = loadSave(s)!;
+    expect(back.zone).toBe('abyss');
+    expect(back.relayout).toBe(false);
+    expect(back.state.toJSON()).toEqual(w.toJSON());
+  });
+
+  test('a save from before the abyss keeps every lit plant, and nothing down there is found yet', () => {
+    const s = memory();
+    // As written by version 0.6: format 2, layout 2.
+    const state = { version: 2, seed: 9, lit: ['lantern-1', 'plant-0', 'plant-17', 'rib-2'], found: ['dumbo', 'starfish'], swarm: ['firefly-0'], dash: true, starfish: ['starfish-home-0'], viewed: ['dumbo'], corals: { 'coral-1': 'pink' }, cosmetics: { unlocked: ['teal', 'pink'], equipped: { glow: 'pink' } } };
+    s.data.set(SAVE_KEY, JSON.stringify({ version: 2, layout: 2, zone: 'home', state }));
+    const back = loadSave(s)!;
+    expect(back.relayout).toBe(false);
+    expect(back.state.toJSON()).toEqual(state);
+    expect(back.state.hasFound('bigfin-squid')).toBe(false);
+    expect(back.state.isLit('abyss-plant-0')).toBe(false);
+  });
 });

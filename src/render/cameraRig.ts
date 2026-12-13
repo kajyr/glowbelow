@@ -9,18 +9,22 @@ import type { Stage } from './stage';
 export class CameraRig {
   x = 0;
   y = 0;
+  /** The lowest point it may show right now (see game/viewFloor.ts). */
+  floor: number;
 
   constructor(
     private readonly stage: Stage,
     private readonly bounds: Rect,
-  ) {}
+  ) {
+    this.floor = bounds.minY;
+  }
 
   /** Clamp a camera centre so the view stays inside the zone. */
   private clampCentre(x: number, y: number): Vec2 {
     const { w, h } = this.stage.halfView;
     const b = this.bounds;
     const cx = b.maxX - b.minX < 2 * w ? (b.minX + b.maxX) / 2 : clamp(x, b.minX + w, b.maxX - w);
-    const cy = b.maxY - b.minY < 2 * h ? (b.minY + b.maxY) / 2 : clamp(y, b.minY + h, b.maxY - h);
+    const cy = b.maxY - this.floor < 2 * h ? (this.floor + b.maxY) / 2 : clamp(y, this.floor + h, b.maxY - h);
     return { x: cx, y: cy };
   }
 

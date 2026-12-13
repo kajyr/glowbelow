@@ -24,7 +24,7 @@ export class Follower {
 
   constructor(
     start: Vec2,
-    private readonly floor: (x: number) => number = () => -Infinity,
+    private readonly floor: (x: number, y: number) => number = () => -Infinity,
     /** How far above the seabed it keeps. */
     private readonly floorGap = 0.5,
   ) {
@@ -49,8 +49,13 @@ export class Follower {
     this.vel.y += (want.y - this.vel.y) * k;
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
-    const low = this.floor(this.pos.x) + this.floorGap;
-    if (this.pos.y < low) this.pos.y = low;
+    // Above the seabed, unless it is on its way to another one (home ↔ the abyss): then straight through the rock.
+    const bed = this.floor(this.pos.x, this.pos.y);
+    const low = bed + this.floorGap;
+    if (this.pos.y < low && bed === this.floor(this.pos.x, target.y)) {
+      // Coming up from below it rises quickly instead of jumping.
+      this.pos.y = low - this.pos.y > 0.5 ? this.pos.y + top * dt : low;
+    }
     if (Math.abs(this.vel.x) > 0.3) this.facing = Math.sign(this.vel.x);
   }
 }

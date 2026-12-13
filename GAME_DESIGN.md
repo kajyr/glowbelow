@@ -191,6 +191,19 @@ Goal: playable with one finger on a tablet, or with arrow keys on a laptop.
 | **Bubble rings** | Rings of bubbles hanging in the water, often in a chain | Swim through; not picked up, they re-form | A whoosh of speed and a rising scale of notes; a chain is a little race line | Maybe one chain |
 | **Starfish** | Shy starfish on rocks and the seabed, about five per zone | Glow near one: it lights up and waves; found, not taken | Counted in the album per zone | No |
 
+### Light in the abyss
+
+| Who | Circle of light |
+|---|---|
+| The squid | Small, in its glow colour; always enough to find the way |
+| Dumbo | About as large, warm |
+| Firefly swarm | Grows with each group: smaller than the squid's with one, larger with five |
+| Bigfin squid | The largest, lavender; only once found |
+
+- The circles add up: more friends, more of the abyss to see. They fade out on the way up to home
+- Never scary: creatures are round, smiling and slow, and something always glows in view
+- Three animals react to a glow: the **anglerfish** lights up and blinks shyly, the **sea pig** hops, the **gulper eel** puffs up like a balloon
+
 - Trails of sparkles act as breadcrumbs toward interesting places
 - Nothing is ever lost for good: stars can spill (the phantom jelly), but they float nearby and can always be caught again
 
@@ -237,7 +250,7 @@ Goal: playable with one finger on a tablet, or with arrow keys on a laptop.
 
 Each friend: found once, added to the album, gives one simple helper ability.
 
-### Core five (first version)
+### Core six (first version)
 
 | Friend | Where | Personality | Help | Modelling note |
 |---|---|---|---|---|
@@ -246,10 +259,11 @@ Each friend: found once, added to the album, gives one simple helper ability.
 | **Nautilus** | Twilight walls | Old, slow, wise | Elevator: ride its shell up/down between zones | Rigid shell, almost no animation |
 | **Cuttlefish** | Reef | Show-off, changes color | Color-matching mini-game; paints your squid new colors | Color change done in code, not in the model |
 | **Giant squid** | Whale fall | Enormous, gentle | Ride on its arm; it lifts you up to the next place you haven't been: Twilight first, then the reef | The one big "wow" model |
+| **Bigfin squid** (*Magnapinna*) | The abyss | Dreamy, slow, kind | A floating lamp: the largest circle of light in the dark; stays in the abyss | Ten long arms bent at the elbow, upper and lower part each |
 
-| Dumbo octopus | Firefly squid | Nautilus | Cuttlefish | Giant squid |
-|---|---|---|---|---|
-| ![Dumbo octopus](artwork/friends/dumbo-octopus.svg) | ![Firefly squid](artwork/friends/firefly-squid.svg) | ![Nautilus](artwork/friends/nautilus.svg) | ![Cuttlefish](artwork/friends/cuttlefish.svg) | ![Giant squid](artwork/friends/giant-squid.svg) |
+| Dumbo octopus | Firefly squid | Nautilus | Cuttlefish | Giant squid | Bigfin squid |
+|---|---|---|---|---|---|
+| ![Dumbo octopus](artwork/friends/dumbo-octopus.svg) | ![Firefly squid](artwork/friends/firefly-squid.svg) | ![Nautilus](artwork/friends/nautilus.svg) | ![Cuttlefish](artwork/friends/cuttlefish.svg) | ![Giant squid](artwork/friends/giant-squid.svg) | ![Bigfin squid](artwork/friends/bigfin-squid.svg) |
 
 ### What each friend does (proposals — review one by one, after the demo)
 
@@ -260,6 +274,7 @@ Each friend: found once, added to the album, gives one simple helper ability.
 | **Nautilus** | Cruising slowly up and down the Twilight shaft | Touch the shell: the squid sits on it and rides | Hop on and off any time; a free lift between zones |
 | **Cuttlefish** | A coral on the reef that flickers the wrong color | Glow reveals it; it shows a color, you touch a coral of that color, three rounds, no way to fail | Paints your glow that color; visit again to change it |
 | **Giant squid** | Asleep behind the whale skull | A full-meter glow wakes it; it offers an arm | Ride the arm up to the first zone you haven't reached: Twilight, then the reef; an express lift (both can be reached by swimming too). Swim back down by yourself |
+| **Bigfin squid** | A string of tiny lights hanging in the abyss | Glow near it: it lights up from its arm tips to its body, opens its eyes and waves | Drifts slowly after you inside the abyss, lighting most of the screen; can't swim up the hole, so it waits below it until you come back |
 
 - Only dumbo is needed for the playable demo; the other four are decided when we get to them
 
@@ -272,6 +287,7 @@ Each friend: found once, added to the album, gives one simple helper ability.
 | Nautilus | `tools/make_nautilus.py` | `models/nautilus.glb` (510 triangles) | Done: fat cream shell with coral stripes that widens toward the opening, peach body, brown hood, fan of seven tentacles, one eye per side |
 | Cuttlefish | `tools/make_cuttlefish.py` | `models/cuttlefish.glb` (500 triangles) | Done: chunky teal body with a patchwork of amber, coral and pink, pale belly, wavy fin along each side, eight spread arms, one big eye per side |
 | Giant squid | `tools/make_giant_squid.py` | `models/giant-squid.glb` (536 triangles) | Done: long coral torpedo with a pale belly, arrowhead tail fins, huge eye per side, eight arms, two long tentacles ending in pale clubs |
+| Bigfin squid | `tools/make_bigfin_squid.py` | `models/bigfin-squid.glb` (862 triangles) | Done: small pink egg of a body, big eyes, two lavender wing fins, ten thin arms that go out, bend and hang 7 units down, tiny lights on each |
 
 - Dumbo is built at about two thirds of the squid's size
 - The nautilus is built in profile (shell flat toward the camera, animal facing right); the game flips it when it travels left and scales it up to about 1.5× the squid so the squid can ride it
@@ -293,18 +309,19 @@ Sketches in `artwork/friends-later/`.
 | **Mimic octopus** | Reef / sand | Peekaboo: pretends to be other things | Needs several disguise models |
 | **Coconut octopus** | Sandy bottom | Trades shells for album stickers | Needs a shell economy |
 
-Non-cephalopod extras (set dressing): anglerfish lamp, jellyfish trampolines, sea cucumbers, a sleepy whale silhouette.
+Non-cephalopod extras (set dressing): jellyfish trampolines, a sleepy whale silhouette.
 
 ---
 
 ## 8. World
 
-Vertical world; home is at the bottom. One tall connected stack for the side-on camera.
+Vertical world; home is near the bottom, with only the abyss below it. One tall connected stack for the side-on camera.
 
 ### First version (bottom to top)
 
 | Zone | Mood | Palette | Features |
 |---|---|---|---|
+| **Abyss** | A cosy night, darkest of all | Near-black blue, pools of coloured light | You see by your own glow and the light your friends bring; sea pens and glass sponges, bigfin squid, anglerfish, sea pig, gulper eel |
 | **Midnight home** | Calm, dark, safe | Navy, violet, red squid pops | Glow plants, dumbo octopus, phantom jelly, tutorial |
 | **Whale fall** | Mysterious but friendly | Bone white, soft blue | Whale skeleton to swim through, ribs that play notes and a whale song, giant squid |
 | **Twilight** | Dreamy | Blue to lavender gradient | Firefly swarm, nautilus elevator |
@@ -312,11 +329,12 @@ Vertical world; home is at the bottom. One tall connected stack for the side-on 
 
 ### Zone proposals (initial — to define better later)
 
-World shape: Midnight home at the bottom, Whale fall beside it to the left, Twilight as a tall shaft above home, Sunlit reef on top.
+World shape: the abyss at the bottom, Midnight home above it, Whale fall beside it to the left, Twilight as a tall shaft above home, Sunlit reef on top.
 
 | Zone | Size (screens) | Landmark | Things to light up | Friend spot | Ways out |
 |---|---|---|---|---|---|
-| **Midnight home** | 3 wide × 2 tall | Rock arch and a small cave | ~20 glow plants on the seabed | Dumbo in the cave | Left to Whale fall; shaft up to Twilight |
+| **Midnight home** | 3 wide × 2 tall | Rock arch and a small cave | ~20 glow plants on the seabed | Dumbo in the cave | Left to Whale fall; shaft up to Twilight; hole in the seabed down to the abyss |
+| **Abyss** | 4 wide × 3 tall | The bigfin squid's string of lights | 18 sea pens and glass sponges; they make pools of light, the zone stays dark | Bigfin squid in the open water | Up the hole to home |
 | **Whale fall** | 3 wide × 2 tall | A whale skeleton to swim through | Ribs that play a note each when glowed, like a xylophone | Giant squid asleep behind the skull | Right to home; giant squid lift to Twilight, then the reef |
 | **Twilight** | 2 wide × 4 tall | The open blue shaft itself | Jellyfish lanterns floating at different heights | Firefly groups scattered around; nautilus cruising up and down | Down to home; up to the reef |
 | **Sunlit reef** | 4 wide × 2 tall | Coral garden under a shimmering surface | Corals that change color when touched | Cuttlefish disguised as coral | Down to Twilight (and up from it); giant squid lift |

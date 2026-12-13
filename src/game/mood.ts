@@ -13,11 +13,14 @@ export interface MoodStop {
 const hex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 
 /**
- * Home's navy, then Twilight from deep blue at its bottom to lavender at its
+ * The abyss' near-black blue, home's navy, then Twilight from deep blue at its bottom to lavender at its
  * top, then the Sunlit reef's bright turquoise, palest under the surface.
  */
 export function worldMood(homeTop: number, twilightTop: number, reefTop = twilightTop): MoodStop[] {
   const stops: MoodStop[] = [
+    // The abyss: near-black blue, darkening all the way down the hole.
+    { y: -12, color: hex('#020817') },
+    { y: 0, color: hex('#041233') },
     { y: homeTop - 6, color: hex('#041233') },
     { y: homeTop + 6, color: hex('#08245a') },
     { y: (homeTop + twilightTop) / 2, color: hex('#1b2f78') },
@@ -57,6 +60,12 @@ export function moodColor(stops: MoodStop[], y: number): [number, number, number
     }
   }
   return [...stops[stops.length - 1].color];
+}
+
+/** 0 in home, 1 in the abyss, blending smoothly on the way down the hole. Goes by height alone: only the abyss lies this low. */
+export function abyssness(y: number): number {
+  const t = Math.min(1, Math.max(0, (-1 - y) / 9));
+  return t * t * (3 - 2 * t);
 }
 
 /** 0 in home, 1 in Twilight, blending across the passage. */

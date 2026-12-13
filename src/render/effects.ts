@@ -7,6 +7,7 @@ import type { LocalLights } from './localLights';
 /** The pulse ring's colour: the chosen glow colour (see `setGlowColour`). */
 const PULSE_COLOR = new THREE.Color('#7ff0d0');
 const SUN_IN = new THREE.Color('#ffe8b0');
+const HOLE_LIGHT = new THREE.Color('#8f9cff');
 const WHITE = new THREE.Color('#ffffff');
 
 /** Soft round points (drifting particles and bubbles), drawn additively. */
@@ -51,6 +52,7 @@ export class Effects {
   private readonly bubblePos: Float32Array;
   private readonly bubbleInfo: { vent: number; speed: number; phase: number }[] = [];
   private readonly rays: THREE.Mesh;
+  private readonly holeGlow: THREE.Mesh;
   /** Bubbles from the seabed vents rise to here (the way up, not into the reef). */
   private readonly bubbleTop: number;
   /** Where the reef's sun comes in at the top of the way up (a warm pool of light). */
@@ -62,6 +64,8 @@ export class Effects {
     private readonly vents: number[],
     /** Where the reef's light comes down: the top of Twilight's passage up into it. */
     sunIn: { x0: number; x1: number; y: number },
+    /** The hole down to the abyss: bubbles come up out of it, with a faint glow. */
+    private readonly hole: { x0: number; x1: number },
   ) {
     this.bubbleTop = Math.min(bounds.maxY, sunIn.y) - 3;
     this.sunIn = { x: (sunIn.x0 + sunIn.x1) / 2, y: sunIn.y - 1.5 };
@@ -125,6 +129,27 @@ export class Effects {
     this.rays = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.6, 22), rayMat);
     this.rays.position.set((sunIn.x0 + sunIn.x1) / 2, sunIn.y - 9, -1.5);
     this.group.add(this.rays);
+
+    // A faint glow welling up out of the hole, to make it inviting.
+    const glowMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform float uTime;
+        void main() {
+          float side = smoothstep(0.0, 0.4, vUv.x) * smoothstep(1.0, 0.6, vUv.x);
+          float up = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
+          float a = side * up * (0.3 + 0.07 * sin(uTime * 0.8 + vUv.x * 5.0));
+          gl_FragColor = vec4(vec3(0.5, 0.55, 1.0) * a, a);
+        }`,
+    });
+    this.holeGlow = new THREE.Mesh(new THREE.PlaneGeometry(hole.x1 - hole.x0, 11), glowMat);
+    this.holeGlow.position.set((hole.x0 + hole.x1) / 2, -2.5, -2.2);
+    this.group.add(this.holeGlow);
   }
 
   /** Draws the rings of active pulses and adds their temporary light. */
@@ -186,14 +211,17 @@ export class Effects {
 
     this.bubbleInfo.forEach((b, i) => {
       let y = this.bubblePos[i * 3 + 1] + b.speed * dt;
-      if (y > this.bubbleTop) y = 0.3;
-      this.bubblePos[i * 3] = this.vents[b.vent] + Math.sin(this.time * 2 + b.phase) * 0.15 + Math.sin(y * 0.8 + b.phase) * 0.3;
+      const vent = this.vents[b.vent];
+      if (y > this.bubbleTop) y = vent > this.hole.x0 && vent < this.hole.x1 ? -6 : 0.3;
+      this.bubblePos[i * 3] = vent + Math.sin(this.time * 2 + b.phase) * 0.15 + Math.sin(y * 0.8 + b.phase) * 0.3;
       this.bubblePos[i * 3 + 1] = y;
       this.bubblePos[i * 3 + 2] = -0.8 - (b.phase % 1.5);
     });
     this.bubbles.geometry.attributes.position.needsUpdate = true;
 
     (this.rays.material as THREE.ShaderMaterial).uniforms.uTime.value = this.time;
+    (this.holeGlow.material as THREE.ShaderMaterial).uniforms.uTime.value = this.time;
+    lights.add((this.hole.x0 + this.hole.x1) / 2, -2, 0.5, 5.5, HOLE_LIGHT, 0.9 + 0.12 * Math.sin(this.time * 0.8));
     lights.add(this.sunIn.x, this.sunIn.y, 1, 6, SUN_IN, 0.7 + 0.15 * Math.sin(this.time * 1.6));
   }
 

@@ -25,7 +25,7 @@ const DEVICES = [
   { name: 'tablet10', width: 1280, height: 800, scale: 2 }, // 2560×1600
 ];
 
-const FRIENDS = ['dumbo', 'firefly', 'nautilus', 'starfish', 'phantom-jelly', 'lantern-jelly', 'giant-squid', 'cuttlefish'];
+const FRIENDS = ['dumbo', 'firefly', 'nautilus', 'starfish', 'phantom-jelly', 'lantern-jelly', 'giant-squid', 'cuttlefish', 'bigfin-squid', 'anglerfish', 'sea-pig', 'gulper-eel'];
 
 /** Debug text and the "drag here" hint stay out of the pictures. */
 const CLEAN = `div[style*="monospace"], .hint { display: none !important; }`;
@@ -75,6 +75,23 @@ const SCENES = [
         game.teleport((z.minX + z.maxX) / 2, z.minY + 5);
       });
       await page.waitForTimeout(2500);
+    },
+  },
+  {
+    name: '6-abyss',
+    async stage(page) {
+      await page.evaluate(() => {
+        // Every friend that brings light, over the lit garden, the bigfin squid already beside the squid.
+        const a = game.gameWorld.level.abyss;
+        const spot = a.garden.filter((g) => g.y < 1 + a.area.minY).sort((p, q) => Math.abs(p.x - a.area.minX - 32) - Math.abs(q.x - a.area.minX - 32))[0];
+        const at = { x: spot.x, y: spot.y + 3.6 };
+        game.brain.restore({ x: at.x - 2, y: at.y });
+        game.swarm.groups.forEach((_g, i) => game.swarm.restore(i, { x: at.x - 2, y: at.y }));
+        game.bigfin.restore();
+        Object.assign(game.bigfin.pos, { x: at.x + 3.5, y: at.y + 3.6 });
+        game.teleport(at.x, at.y);
+      });
+      await page.waitForTimeout(4000);
     },
   },
   {

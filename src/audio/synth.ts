@@ -23,6 +23,7 @@ export class Synth {
   private padTwilight: GainNode | null = null;
   private padWhale: GainNode | null = null;
   private padReef: GainNode | null = null;
+  private padAbyss: GainNode | null = null;
   private reef = 0;
   private twilight = 0;
   /** The pad (music) and every other sound (effects) have their own volume. */
@@ -474,6 +475,73 @@ export class Synth {
     }
   }
 
+  /** The bigfin squid: four slow notes climbing like its light, each with a long soft tail. Short when it only waves. */
+  bigfin(quiet = false): void {
+    const ctx = this.live();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const run = quiet ? [196, 261.63] : [130.81, 196, 261.63, 392];
+    run.forEach((f, i) => {
+      const at = now + i * (quiet ? 0.2 : 0.55);
+      this.tone(f, 'sine', at, quiet ? 0.05 : 0.1, 0.18, 1.8);
+      this.tone(f * 2, 'triangle', at + 0.05, 0.018, 0.2, 1.2);
+    });
+  }
+
+  /** The anglerfish's lamp: a shy little ping and its echo. */
+  anglerfish(): void {
+    const ctx = this.live();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.tone(PENTA[2], 'sine', now, 0.07, 0.02, 0.9);
+    this.tone(PENTA[4], 'sine', now + 0.28, 0.045, 0.02, 1.1);
+  }
+
+  /** The sea pig: two soft, low plops and a hop. */
+  seaPig(): void {
+    const ctx = this.live();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    for (const [at, from, to, peak] of [[0, 150, 210, 0.08], [0.22, 170, 240, 0.08], [0.72, 200, 400, 0.11]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(from, now + at);
+      o.frequency.exponentialRampToValueAtTime(to, now + at + 0.16);
+      o.connect(this.env(now + at, peak, 0.02, 0.22));
+      o.start(now + at);
+      o.stop(now + at + 0.3);
+    }
+  }
+
+  /** The gulper eel: a soft swell as it puffs up, then a wobbly, funny deflating. */
+  gulperEel(): void {
+    const ctx = this.live();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const up = ctx.createOscillator();
+    up.type = 'sine';
+    up.frequency.setValueAtTime(110, now);
+    up.frequency.exponentialRampToValueAtTime(220, now + 1);
+    up.connect(this.env(now, 0.09, 0.7, 0.5));
+    up.start(now);
+    up.stop(now + 1.3);
+    const down = ctx.createOscillator();
+    down.type = 'triangle';
+    down.frequency.setValueAtTime(300, now + 2);
+    down.frequency.exponentialRampToValueAtTime(90, now + 3.2);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 16;
+    const depth = ctx.createGain();
+    depth.gain.value = 22;
+    lfo.connect(depth);
+    depth.connect(down.frequency);
+    down.connect(this.env(now + 2, 0.07, 0.08, 1.1));
+    down.start(now + 2);
+    lfo.start(now + 2);
+    down.stop(now + 3.3);
+    lfo.stop(now + 3.3);
+  }
+
   /** The phantom jelly's soft, low boing: lower and slower than the bump boing. */
   jellyBoing(): void {
     const ctx = this.live();
@@ -663,6 +731,33 @@ export class Synth {
       swell.start();
     }
 
+    // The abyss' layer: one very low, soft chord that barely moves, with a far-off high shimmer.
+    this.padAbyss = ctx.createGain();
+    this.padAbyss.gain.value = 0;
+    this.padAbyss.connect(this.music!);
+    for (const [f, rate, level] of [
+      [65.41, 0.03, 0.8],
+      [98.0, 0.045, 0.5],
+      [155.56, 0.025, 0.25],
+      [1046.5, 0.06, 0.035],
+    ]) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f;
+      const swell = ctx.createOscillator();
+      swell.frequency.value = rate;
+      const g = ctx.createGain();
+      g.gain.value = level * 0.6;
+      const sd = ctx.createGain();
+      sd.gain.value = level * 0.4;
+      swell.connect(sd);
+      sd.connect(g.gain);
+      o.connect(g);
+      g.connect(this.padAbyss);
+      o.start();
+      swell.start();
+    }
+
     // The Sunlit reef's layer: a bright major chord in soft bells, each note
     // bouncing at its own quick, playful rate.
     this.padReef = ctx.createGain();
@@ -698,6 +793,12 @@ export class Synth {
     if (!this.ctx || !this.padReef) return;
     this.padReef.gain.setTargetAtTime(0.02 * this.reef, this.ctx.currentTime, 1.2);
     this.setZone(this.twilight);
+  }
+
+  /** How deep in the abyss the squid is (0 … 1): its very low layer follows it. */
+  setAbyss(amount: number): void {
+    if (!this.ctx || !this.padAbyss) return;
+    this.padAbyss.gain.setTargetAtTime(0.05 * Math.min(1, Math.max(0, amount)), this.ctx.currentTime, 1.2);
   }
 
   /** How much the squid is in Whale fall (0 … 1): its deep, slow layer follows it. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { brighten, mix, moodColor, reefness, twilightness, whaleFallness, worldMood } from './mood';
+import { abyssness, brighten, mix, moodColor, reefness, twilightness, whaleFallness, worldMood } from './mood';
 
 const stops = worldMood(44.5, 154.5);
 const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -74,5 +74,32 @@ describe('sunlit reef mood', () => {
     expect(reefness(154.5, 140)).toBe(0);
     expect(reefness(154.5, 154.5)).toBeCloseTo(0.5);
     expect(reefness(154.5, 165)).toBe(1);
+  });
+});
+
+describe('abyss mood', () => {
+  test('home keeps its navy; the abyss is the darkest water of all, but still blue', () => {
+    expect(moodColor(stops, 4)).toEqual(moodColor(stops, 20));
+    const deep = moodColor(stops, -25);
+    expect(lum(deep)).toBeLessThan(lum(moodColor(stops, 4)) * 0.6);
+    expect(deep[2]).toBeGreaterThan(0.05);
+  });
+
+  test('the way down darkens gradually, with no jump', () => {
+    let prev = moodColor(stops, 4);
+    let last = 0;
+    for (let y = 4; y > -20; y -= 0.25) {
+      const c = moodColor(stops, y);
+      expect(Math.max(...c.map((v, i) => Math.abs(v - prev[i])))).toBeLessThan(0.01);
+      prev = c;
+      expect(abyssness(y)).toBeGreaterThanOrEqual(last);
+      expect(abyssness(y) - last).toBeLessThan(0.05);
+      last = abyssness(y);
+    }
+  });
+
+  test('abyssness is 0 all over home, Whale fall and Twilight, 1 in the abyss', () => {
+    for (const y of [-1, 0.5, 20, 80]) expect(abyssness(y)).toBe(0);
+    for (const y of [-10, -25, -41]) expect(abyssness(y)).toBe(1);
   });
 });

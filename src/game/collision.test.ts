@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { collide, floorAt, type CollisionWorld } from './collision';
+import { collide, floorAt, seabedAt, type CollisionWorld } from './collision';
 import { steer, type Body } from './steering';
 import { TUNING } from './tuning';
 
@@ -66,5 +66,39 @@ describe('collision', () => {
     const b: Body = { pos: { x: 4, y: 3 }, vel: { x: 0, y: 0 } };
     const c = collide(b, R, world(), DT);
     expect(c?.normal).toEqual({ x: 0, y: 1 });
+  });
+});
+
+describe('two seabeds, one under the other', () => {
+  const world: CollisionWorld = {
+    circles: [],
+    floor: { xs: [0, 20], ys: [0, 0] },
+    under: { line: { xs: [0, 20], ys: [-30, -30] }, hole: { x0: 8, x1: 14 }, below: -4 },
+    bounds: { minX: 0, maxX: 20, minY: -31, maxY: 20 },
+    ceilings: [],
+    blocks: [
+      { minX: -5, maxX: 8, minY: -8, maxY: -0.6 },
+      { minX: 14, maxX: 25, minY: -8, maxY: -0.6 },
+    ],
+  };
+
+  test('which one counts depends on the height and the hole', () => {
+    expect(seabedAt(world, 3, 5)).toBe(0);
+    expect(seabedAt(world, 3, -20)).toBe(-30);
+    expect(seabedAt(world, 11, 5)).toBe(-30);
+    expect(seabedAt(world, 11, -3)).toBe(-30);
+  });
+
+  test('the squid rests on the upper one beside the hole, and sinks through it to the lower one', () => {
+    for (const [x, rest] of [[3, 0], [11, -30], [18, 0]]) {
+      const body = { pos: { x, y: 2 }, vel: { x: 0, y: 0 } };
+      for (let i = 0; i < 1200; i++) {
+        body.vel.y = -4;
+        body.pos.y += body.vel.y / 60;
+        collide(body, 0.55, world, 1 / 60);
+      }
+      expect(body.pos.y).toBeGreaterThan(rest + 0.1);
+      expect(body.pos.y).toBeLessThan(rest + 0.7);
+    }
   });
 });

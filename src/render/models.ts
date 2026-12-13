@@ -39,6 +39,14 @@ import coralTube2Url from '../../models/coral-tube-2.glb?url';
 import coralMushroom1Url from '../../models/coral-mushroom-1.glb?url';
 import coralMushroom2Url from '../../models/coral-mushroom-2.glb?url';
 
+import seaPenUrl from '../../models/sea-pen.glb?url';
+import glassSpongeUrl from '../../models/glass-sponge.glb?url';
+import bambooCoralUrl from '../../models/bamboo-coral.glb?url';
+import bigfinUrl from '../../models/bigfin-squid.glb?url';
+import anglerfishUrl from '../../models/anglerfish.glb?url';
+import seaPigUrl from '../../models/sea-pig.glb?url';
+import gulperEelUrl from '../../models/gulper-eel.glb?url';
+
 /** Every model the game uses, imported from models/ so Vite gives each a relative URL. */
 export const MODEL_URLS = {
   squid: squidUrl,
@@ -78,6 +86,13 @@ export const MODEL_URLS = {
   'coral-tube-2': coralTube2Url,
   'coral-mushroom-1': coralMushroom1Url,
   'coral-mushroom-2': coralMushroom2Url,
+  'sea-pen': seaPenUrl,
+  'glass-sponge': glassSpongeUrl,
+  'bamboo-coral': bambooCoralUrl,
+  'bigfin-squid': bigfinUrl,
+  anglerfish: anglerfishUrl,
+  'sea-pig': seaPigUrl,
+  'gulper-eel': gulperEelUrl,
 } as const;
 
 export type ModelName = keyof typeof MODEL_URLS;

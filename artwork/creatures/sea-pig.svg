@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" role="img" aria-label="Sea pig">
+<rect x="-50" y="-50" width="100" height="100" rx="8" fill="#042C53"/>
+<g fill="none" stroke="#F0ACBC" stroke-width="4" stroke-linecap="round"><path d="M-16,-12 Q-22,-26 -29,-32"/><path d="M12,-12 Q20,-26 28,-31"/></g>
+<g fill="#D6859B"><polygon points="-26,12 -17,12 -18,32 -26,32"/><polygon points="-11,14 -2,14 -3,34 -11,34"/><polygon points="4,14 13,14 12,34 4,34"/><polygon points="18,12 27,12 26,32 18,32"/></g>
+<polygon points="-38,0 -30,-12 -12,-17 12,-17 28,-12 38,0 32,13 14,19 -14,19 -30,13" fill="#E596A9"/>
+<polygon points="-38,0 -30,-12 -12,-17 12,-17 28,-12 38,0 10,-4 -14,-4" fill="#F7B6C4"/>
+<polygon points="34,6 45,9 44,15 32,12" fill="#FFD0DA"/>
+<circle cx="24" cy="-3" r="5.6" fill="#FFFFFF"/><circle cx="25.2" cy="-2.6" r="3.3" fill="#4A2434"/><circle cx="24" cy="-4" r="1.1" fill="#FFFFFF"/>
+<path d="M17,7 Q23,12 29,7" fill="none" stroke="#A04A66" stroke-width="2" stroke-linecap="round"/>
+</svg>

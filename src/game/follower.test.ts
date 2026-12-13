@@ -39,4 +39,19 @@ describe('follower', () => {
     run(f, 1, { x: 5, y: 0 });
     expect(f.facing).toBe(1);
   });
+
+  it('follows its leader through the rock between two seabeds, both ways, without jumping', () => {
+    // Home's seabed at 0, the abyss' at -30; the rock between them counts as home down to -4.
+    const floor = (_x: number, y: number) => (y < -4 ? -30 : 0);
+    const f = new Follower({ x: 0, y: 2 }, floor);
+    for (const leaderY of [-28, 3]) {
+      const spot = { x: 5, y: leaderY };
+      for (let i = 0; i < 600; i++) {
+        const before = f.pos.y;
+        f.follow(1 / 60, spot, spot, { speed: 4, catchUpSpeed: 11, catchUpDistance: 6 });
+        expect(Math.abs(f.pos.y - before)).toBeLessThan(1);
+      }
+      expect(f.pos.y).toBeCloseTo(leaderY, 0);
+    }
+  });
 });

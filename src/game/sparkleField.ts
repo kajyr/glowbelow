@@ -38,7 +38,7 @@ export const SPILL_PICKUP_DELAY = 1;
 export interface FieldOptions {
   /** Where sparkles drift: one rectangle, or several water regions (one per zone). */
   bounds: Rect | Rect[];
-  floor: (x: number) => number;
+  floor: (x: number, y: number) => number;
   trails: Vec2[];
   /** Number of drifting sparkles; default from the zone area. */
   count?: number;
@@ -54,7 +54,7 @@ export class SparkleField {
   readonly sparkles: Sparkle[] = [];
   private readonly rng: () => number;
   private readonly regions: Rect[];
-  private readonly floor: (x: number) => number;
+  private readonly floor: (x: number, y: number) => number;
 
   constructor(opts: FieldOptions) {
     this.rng = opts.rng ?? Math.random;
@@ -71,7 +71,7 @@ export class SparkleField {
       while (r < areas.length - 1 && pickArea > areas[r]) pickArea -= areas[r++];
       const b = this.regions[r];
       const x = b.minX + this.rng() * (b.maxX - b.minX);
-      const low = Math.max(b.minY, this.floor(x) + 0.5);
+      const low = Math.max(b.minY, this.floor(x, b.minY) + 0.5);
       this.sparkles.push(this.make(x, low + this.rng() * Math.max(0, b.maxY - low), 'drift', r));
     }
   }
@@ -153,7 +153,7 @@ export class SparkleField {
       s.baseY -= S.fallSpeed * dt;
       s.y = s.baseY;
       s.x = s.baseX + S.sway * Math.sin(s.age * 0.9 + s.phase);
-      if (s.y < this.floor(s.x) + 0.2 || s.y < this.regions[s.region].minY) this.recycleAtTop(s);
+      if (s.y < this.floor(s.x, s.y) + 0.2 || s.y < this.regions[s.region].minY) this.recycleAtTop(s);
     }
     return collected;
   }
