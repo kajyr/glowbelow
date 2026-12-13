@@ -1,4 +1,4 @@
-# Smoother swimming on older tablets
+# A lighter glow for older tablets
 
 The soft glow around stars, plants and jellies is now much lighter work for your tablet.
 
@@ -16,4 +16,4 @@ The soft glow around stars, plants and jellies is now much lighter work for your
 
 ## What's next
 
-Something is glowing far below the seabed of home. We are going down to look.
+Out in the same update: a hole in home's seabed, and the abyss below it. It has its own post.
