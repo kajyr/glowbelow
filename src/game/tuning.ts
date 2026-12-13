@@ -167,6 +167,11 @@ export const TUNING = {
     wiggleTime: 0.6, // a wrong coral: a little wiggle
     cycleSpeed: 0.25, // colour cycling while it swims (hue turns per second)
   },
+  glow: {
+    // The soft glow switches itself off when play stays under this for this long.
+    slowFps: 55,
+    slowSeconds: 3,
+  },
   ending: {
     beamWidth: 3.2, // the sunbeam's gap in the surface: only swimming up into it plays the ending
     reach: 1.4, // the squid this close under the surface, inside the gap, reaches the top of the world

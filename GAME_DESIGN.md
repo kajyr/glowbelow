@@ -395,7 +395,7 @@ World shape: Midnight home at the bottom, Whale fall beside it to the left, Twil
 - Nothing scary: big animals are slow, round and smiling; darkness is cozy, never empty
 - No ads, no links out, no accounts, no data collection
 - Works offline after first load (PWA)
-- Parent corner behind a long-press: reset save, volume, language
+- Parent corner behind a long-press: reset save, volume, soft glow on/off, language
 
 ### Languages
 
@@ -411,7 +411,7 @@ World shape: Midnight home at the bottom, Whale fall beside it to the left, Twil
 
 | Area | Proposal |
 |---|---|
-| Rendering | Three.js (WebGL), flat shading, fog, selective bloom |
+| Rendering | Three.js (WebGL), flat shading, fog, own light glow pass (`src/render/glowPass.ts`); switches off by itself on slow devices, or by hand in the parent corner |
 | Language / build | TypeScript + Vite |
 | Models | One Python script per creature or environment piece in `tools/` → `.glb` files (flat shading, vertex colors, no textures); shared code in `tools/lowpoly.py`. Environment pieces as `.glb` too: rocks, seabed segments, arch, cave, glow plants, corals |
 | Model workflow | Script builds the mesh → render a preview → Claude inspects and refines → repeat until it matches the concept art |

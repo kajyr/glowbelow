@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { loadVolumes, saveVolumes, VOLUME_KEY } from './settings';
-import type { SaveStorage } from './save';
+import { GLOW_KEY, loadGlow, loadVolumes, saveGlow, saveVolumes, VOLUME_KEY } from './settings';
+import { clearSave, type SaveStorage } from './save';
 
 const memory = (): SaveStorage & { data: Map<string, string> } => {
   const data = new Map<string, string>();
@@ -24,5 +24,33 @@ describe('volume settings', () => {
     expect(loadVolumes(null)).toEqual({ music: 1, effects: 1 });
     const blocked: SaveStorage = { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); }, removeItem: () => {} };
     expect(() => saveVolumes(blocked, { music: 0.5, effects: 0.5 })).not.toThrow();
+  });
+});
+
+describe('soft glow setting', () => {
+  test('the game decides until someone chooses; the choice round-trips', () => {
+    const s = memory();
+    expect(loadGlow(s)).toBe('auto');
+    saveGlow(s, 'off');
+    expect(loadGlow(s)).toBe('off');
+    saveGlow(s, 'on');
+    expect(loadGlow(s)).toBe('on');
+  });
+
+  test('starting over keeps it', () => {
+    const s = memory();
+    saveGlow(s, 'off');
+    clearSave(s);
+    expect(loadGlow(s)).toBe('off');
+  });
+
+  test('bad or blocked storage falls back to auto', () => {
+    const s = memory();
+    s.data.set(GLOW_KEY, 'maybe');
+    expect(loadGlow(s)).toBe('auto');
+    expect(loadGlow(null)).toBe('auto');
+    const blocked: SaveStorage = { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); }, removeItem: () => {} };
+    expect(loadGlow(blocked)).toBe('auto');
+    expect(() => saveGlow(blocked, 'off')).not.toThrow();
   });
 });

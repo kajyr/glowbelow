@@ -492,6 +492,19 @@ button {
   min-height: 32px;
 }
 
+.parent-card .glow-switch {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 64px;
+  cursor: pointer;
+}
+
+.parent-card .glow-switch input {
+  width: 32px;
+  height: 32px;
+  margin: 0 8px;
+}
+
 .parent-card button {
   min-height: 44px;
   padding: 0 16px;

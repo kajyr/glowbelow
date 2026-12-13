@@ -15,6 +15,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, html = '
 export interface ParentCornerActions {
   /** Called with new volumes as a slider moves. */
   onVolumes: (v: Volumes) => void;
+  /** The soft glow was switched by hand. */
+  onGlow: (on: boolean) => void;
   /** Erase progress (after the second confirmation). */
   onReset: () => void;
   /** Opened or closed: play pauses while it is open. */
@@ -24,7 +26,7 @@ export interface ParentCornerActions {
 /**
  * The parent corner: a small, dim control in a top corner that opens only
  * after a 3-second hold (a ring fills meanwhile), or after holding P for 3
- * seconds. The panel holds music and effects volume, start over with a
+ * seconds. The panel holds music and effects volume, the soft glow switch, start over with a
  * confirmation, and — when the page is in a frame that blocks saving — a
  * note with a way to open the game full page. Text labels, since it is for
  * adults.
@@ -37,6 +39,7 @@ export class ParentCorner {
   private readonly note: HTMLElement;
   private readonly music: HTMLInputElement;
   private readonly effects: HTMLInputElement;
+  private readonly glow: HTMLInputElement;
   private holding: 'pointer' | 'key' | null = null;
   private held = 0;
   open = false;
@@ -57,6 +60,7 @@ export class ParentCorner {
         <h2>${t('grownups')}</h2>
         <label>${t('music')}<input type="range" min="0" max="100" class="vol-music"></label>
         <label>${t('effects')}<input type="range" min="0" max="100" class="vol-effects"></label>
+        <label class="glow-switch">${t('softGlow')}<input type="checkbox"></label>
         <div class="parent-note"><p>${t('noSaveHere')}</p><button type="button" class="full-page">${t('openFullPage')}</button></div>
         <button type="button" class="start-over">${t('startOver')}</button>
         <div class="parent-confirm"><p>${t('startOverAsk')}</p><button type="button" class="erase">${t('erase')}</button><button type="button" class="cancel">${t('cancel')}</button></div>
@@ -64,6 +68,7 @@ export class ParentCorner {
       </div>`;
     this.music = this.panel.querySelector('.vol-music')!;
     this.effects = this.panel.querySelector('.vol-effects')!;
+    this.glow = this.panel.querySelector('.glow-switch input')!;
     this.confirm = this.panel.querySelector('.parent-confirm')!;
     this.note = this.panel.querySelector('.parent-note')!;
     this.music.value = String(Math.round(volumes.music * 100));
@@ -73,6 +78,7 @@ export class ParentCorner {
     const changed = () => this.actions.onVolumes({ music: Number(this.music.value) / 100, effects: Number(this.effects.value) / 100 });
     this.music.addEventListener('input', changed);
     this.effects.addEventListener('input', changed);
+    this.glow.addEventListener('change', () => this.actions.onGlow(this.glow.checked));
     this.panel.querySelector('.start-over')!.addEventListener('click', () => this.confirm.classList.add('show'));
     this.panel.querySelector('.cancel')!.addEventListener('click', () => this.confirm.classList.remove('show'));
     this.panel.querySelector('.erase')!.addEventListener('click', () => this.actions.onReset());
@@ -96,6 +102,11 @@ export class ParentCorner {
       if (e.code === 'Escape' && this.open) this.setOpen(false);
     });
     window.addEventListener('keyup', (e) => e.code === 'KeyP' && this.holding === 'key' && this.stopHold());
+  }
+
+  /** Shows on the switch whether the soft glow is on right now. */
+  setGlowShown(on: boolean): void {
+    this.glow.checked = on;
   }
 
   /** Shows the "can't save here" note (only when a frame blocks storage; never in the app). */

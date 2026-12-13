@@ -27,7 +27,8 @@ import type { Vec2 } from './game/vec';
 import { TUNING } from './game/tuning';
 import { WorldState, type CreatureName, type StampName } from './game/worldState';
 import { browserStorage, clearSave, loadSave, Saver, saveUnavailableHere } from './game/save';
-import { loadVolumes, saveVolumes } from './game/settings';
+import { glowShown, newFallback, stepFallback } from './game/glowFallback';
+import { loadGlow, loadVolumes, saveGlow, saveVolumes } from './game/settings';
 import { ParentCorner } from './ui/parentCorner';
 import { installBackHandler, setKeepAwake } from './ui/appBridge';
 import { backAction, wantsAwake } from './game/appShell';
@@ -91,7 +92,7 @@ container.addEventListener('touchmove', stop, { passive: false });
 container.addEventListener('touchstart', (e) => e.touches.length > 1 && e.preventDefault(), { passive: false });
 
 async function boot() {
-  const stage = new Stage(container, { bloom: !params.has('nobloom') });
+  const stage = new Stage(container);
   const hud = new Hud(container);
   const synth = new Synth();
   const lights = new LocalLights();
@@ -271,6 +272,11 @@ async function boot() {
       facts.volume = v.effects;
       saveVolumes(storage, v);
     },
+    onGlow: (on) => {
+      glowMode = on ? 'on' : 'off';
+      saveGlow(storage, glowMode);
+      showGlow();
+    },
     onReset: () => {
       saver.disable();
       clearSave(storage);
@@ -278,6 +284,14 @@ async function boot() {
     },
     onOpenChange: overlayChanged,
   });
+  // The soft glow: on, unless an adult or a slow device switched it off (?nobloom: off for testing, not remembered).
+  let glowMode = params.has('nobloom') ? 'off' : loadGlow(storage);
+  let fallback = newFallback();
+  const showGlow = () => {
+    stage.glowOn = glowShown(glowMode, fallback);
+    parent.setGlowShown(stage.glowOn);
+  };
+  showGlow();
   // The sticker album: a stamp per friend and sea creature, each playing its sound when tapped.
   const stampSounds: Partial<Record<StampName, () => void>> = {
     dumbo: () => synth.flute(),
@@ -837,7 +851,8 @@ async function boot() {
   let frames = 0;
   let statT = 0;
 
-  function render(frameDt: number) {
+  /** `frameDt` moves the scene (0 while paused); `realDt` is the time the last frame really took. */
+  function render(frameDt: number, realDt: number) {
     const plantsLit = plants.litCount / plants.plants.length;
     const lanternsLit = lanterns.lanterns.length > 0 ? lanterns.litCount / lanterns.lanterns.length : 0;
     // How much the squid is in Twilight: lighting, water and sound follow its zone.
@@ -908,13 +923,17 @@ async function boot() {
     synth.setWhaleFall(wf);
     synth.setReef(rf);
 
-    stage.render(frameDt);
+    const watched = stepFallback(fallback, { frameTime: realDt, playing: wantsAwake({ mode, paused, overlayOpen }), mode: glowMode });
+    const tripped = watched.off && !fallback.off;
+    fallback = watched;
+    if (tripped) showGlow();
+    stage.render();
 
     if (debugText) {
       frames++;
       statT += frameDt;
       if (statT >= 1) {
-        debugText.textContent = `fps ${Math.round(frames / statT)}  logic ${Math.round(logicSteps / statT)} Hz  bloom ${stage.bloomOn ? 'on' : 'off'}\nlit ${plants.litCount}/${plants.plants.length}  meter ${meter.value.toFixed(2)}  dumbo ${brain.state}  [C] colliders  [G] reach  [O] overview  [L] light all`;
+        debugText.textContent = `fps ${Math.round(frames / statT)}  logic ${Math.round(logicSteps / statT)} Hz  glow ${stage.glowOn ? 'on' : 'off'} (${glowMode})\nlit ${plants.litCount}/${plants.plants.length}  meter ${meter.value.toFixed(2)}  dumbo ${brain.state}  [C] colliders  [G] reach  [O] overview  [L] light all`;
         frames = 0;
         logicSteps = 0;
         statT = 0;
@@ -926,7 +945,8 @@ async function boot() {
   let last = performance.now();
   let acc = 0;
   const frame = (now: number) => {
-    const frameDt = Math.min(0.25, (now - last) / 1000);
+    const realDt = (now - last) / 1000;
+    const frameDt = Math.min(0.25, realDt);
     last = now;
     acc += frameDt;
     while (acc >= STEP) {
@@ -934,7 +954,7 @@ async function boot() {
       acc -= STEP;
     }
     parent.update(frameDt);
-    render(paused ? 0 : frameDt);
+    render(paused ? 0 : frameDt, realDt);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

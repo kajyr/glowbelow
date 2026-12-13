@@ -26,3 +26,24 @@ export function saveVolumes(storage: SaveStorage | null, v: Volumes): void {
     // Storage refused: the volume just won't be remembered.
   }
 }
+
+/** The soft glow setting: the game decides (`auto`) until an adult touches the switch. */
+export const GLOW_KEY = 'glowbelow.glow';
+export type GlowMode = 'auto' | 'on' | 'off';
+
+export function loadGlow(storage: SaveStorage | null): GlowMode {
+  try {
+    const v = storage?.getItem(GLOW_KEY);
+    return v === 'on' || v === 'off' ? v : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function saveGlow(storage: SaveStorage | null, mode: GlowMode): void {
+  try {
+    storage?.setItem(GLOW_KEY, mode);
+  } catch {
+    // Storage refused: the choice just won't be remembered.
+  }
+}
